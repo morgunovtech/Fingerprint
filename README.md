@@ -1,6 +1,6 @@
 # Fingerprint
 
-What gets learned about you while a website opens: six steps from switching on your laptop to a loaded page, on your real data and in plain words — and what to do at each step.
+A browser privacy check: what gets learned about you while a website opens — six steps from switching on your laptop to a loaded page, on your real data and in plain words, and what to do at each step.
 
 **Live:** https://fprint.morgunov.tech (in English: https://fprint.morgunov.tech/en/) · **API:** https://fprint.morgunov.tech/api/ · **License:** [MIT](LICENSE) · 🇷🇺 [По-русски](README.ru.md)
 

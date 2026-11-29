@@ -1,14 +1,14 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION, LANG_KEY } from './config.js?v=3.3.4';
-import { getEl, esc } from './dom.js?v=3.3.4';
-import { state, snapshot } from './state.js?v=3.3.4';
-import { I18N, textsFor } from './i18n/index.js?v=3.3.4';
-import { getSnapshot } from './signals.js?v=3.3.4';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=3.3.4';
-import { runTrackerTests } from './trackers.js?v=3.3.4';
-import { renderWalk } from './walk.js?v=3.3.4';
-import { handleShareClick, handleSaveClick } from './share.js?v=3.3.4';
+import { APP_VERSION, LANG_KEY } from './config.js?v=3.3.5';
+import { getEl, esc } from './dom.js?v=3.3.5';
+import { state, snapshot } from './state.js?v=3.3.5';
+import { I18N, textsFor } from './i18n/index.js?v=3.3.5';
+import { getSnapshot } from './signals.js?v=3.3.5';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=3.3.5';
+import { runTrackerTests } from './trackers.js?v=3.3.5';
+import { renderWalk } from './walk.js?v=3.3.5';
+import { handleShareClick, handleSaveClick } from './share.js?v=3.3.5';
 
 /* ---- The family chrome ---- */
 
@@ -69,7 +69,7 @@ export function detectLang() {
 
 function applyMeta(t) {
   const meta = t.meta || {};
-  document.title = `${meta.title} — morgunov.tech`;
+  document.title = meta.title || '';
   for (const [id, value] of [['metaDescription', meta.description], ['ogTitle', meta.title], ['ogDescription', meta.description], ['twTitle', meta.title], ['twDescription', meta.description]]) {
     const el = document.getElementById(id);
     if (el) el.content = value || '';

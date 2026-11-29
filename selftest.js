@@ -560,7 +560,7 @@ const waitFor = async (cond, label) => {
     // script set the English one.
     const titleTag = enHead.match(/<title id="pageTitle">([^<]*)<\/title>/);
     assert.ok(titleTag, '/en/ keeps <title id="pageTitle">');
-    assert.equal(titleTag[1], `${EN.title} — morgunov.tech`);
+    assert.equal(titleTag[1], EN.title);
     enPageTitle = titleTag[1];
     assert.match(enHead, /<link rel="canonical" href="https:\/\/fprint\.morgunov\.tech\/en\/" \/>/);
     assert.equal(metaContent(enHead, 'property', 'og:url'), 'https://fprint.morgunov.tech/en/');
@@ -583,6 +583,8 @@ const waitFor = async (cond, label) => {
     // The tags the page sets for English match the ones /en/ serves to link previews.
     const { I18N } = await import(moduleUrl('./site/src/i18n/index.js'));
     assert.equal(I18N.en.meta.title, EN.title);
+    // TofsDevOps counts a <title> over 70 characters as an obstacle in search (it was 80 with « — morgunov.tech»).
+    for (const code of ['ru', 'en', 'uz']) assert.ok(I18N[code].meta.title.length <= 70, `${code} title ≤ 70: ${I18N[code].meta.title.length}`);
     assert.equal(I18N.en.meta.description, EN.description);
     // The JSON-LD description is the English one; the app keeps its one address.
     const ld = JSON.parse(en.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
