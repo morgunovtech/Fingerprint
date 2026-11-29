@@ -31,7 +31,7 @@ const REWRITES = [
   ['html lang', /<html lang="ru">/, '<html lang="en">'],
   // The document title the page's script sets for English (applyMeta in site/src/app.js): the
   // meta title plus the site's name.
-  ['title', /<title id="pageTitle">[^<]*<\/title>/, `<title id="pageTitle">${text(EN.title)} — morgunov.tech</title>`],
+  ['title', /<title id="pageTitle">[^<]*<\/title>/, `<title id="pageTitle">${text(EN.title)}</title>`],
   ['description', /<meta id="metaDescription" name="description" content="[^"]*" \/>/, `<meta id="metaDescription" name="description" content="${attr(EN.description)}" />`],
   ['canonical', /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${SITE}/en/" />`],
   ['og:title', /<meta id="ogTitle" property="og:title" content="[^"]*" \/>/, `<meta id="ogTitle" property="og:title" content="${attr(EN.title)}" />`],

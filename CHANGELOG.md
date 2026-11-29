@@ -2,6 +2,14 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 3.3.5 — 2026-11-29
+
+The page's title is short enough for search, and every address in `llms.txt` opens. What the page checks and sends does not change.
+
+- **Title.** TofsDevOps reported the homepage title as an obstacle in search: 77 characters in Russian and 80 on `/en/`, over its 70. The « — morgunov.tech» suffix is gone from `<title>` in every language (the script, the `/en/` Function, `index.html`); the titles are now 62–65 characters, like Found You's. `selftest.js` keeps every language's title within 70.
+- **`llms.txt`.** It named the API by its base addresses, `https://fprint.morgunov.tech/api/` and the older `workers.dev` host, and neither answers at the root (404): a link checker reads them as two dead links, and so may an assistant. The file now names a real endpoint (`/api/check`) and gives the older host without a scheme.
+- **README.** The lead says what the page is first: «A browser privacy check: …» (Russian: «Проверка приватности в браузере: …»), the form the other projects' cards use on s.morgunov.tech.
+
 ## 3.3.4 — 2026-11-27
 
 `/en/` is English for a reader that runs no JavaScript, and the page stops jumping while it loads. What the page checks and sends does not change.
