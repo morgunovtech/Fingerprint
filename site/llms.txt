@@ -26,7 +26,7 @@ The page is one walk of six steps: you opened your laptop (or unlocked your phon
 
 ## API
 
-The Worker answers on the site's own host under `/api/` (for example https://fprint.morgunov.tech/api/check; the older `fingerprint-api.xfxrrpkvr5.workers.dev` answers the same paths), with `/api/check` (plain text for `curl`: what a server sees about you), `/api/whoami`, `/api/scan?target=<IP or domain>` (DNS records, certificates from CT logs and security headers for a domain), `/api/stats`, `/api/health`, `/api/speedtest/*`. Rate limit: 60 requests a minute per IP.
+The Worker answers on the site's own host under `/api/` (for example https://fprint.morgunov.tech/api/check ) — the older `fingerprint-api.xfxrrpkvr5.workers.dev` answers the same paths — with `/api/check` (plain text for `curl`: what a server sees about you), `/api/whoami`, `/api/scan?target=<IP or domain>` (DNS records, certificates from CT logs and security headers for a domain), `/api/stats`, `/api/health`, `/api/speedtest/*`. Rate limit: 60 requests a minute per IP.
 
 ## Languages
 
