@@ -1,5 +1,5 @@
 // English strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL, CHANGELOG_URL } from '../config.js?v=3.3.6';
+import { CANONICAL_URL } from '../config.js?v=3.3.7';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -24,8 +24,8 @@ export default {
             with no ads and no sign-up. What does go out:
           </p>
           <ul class="fp-list">
-            <li>On page load: a request for aggregate statistics to our server on Cloudflare, and Cloudflare Web Analytics
-              counting the view without cookies. Like any server, they see your IP address and browser.</li>
+            <li>On page load: a request for aggregate statistics to our server on Cloudflare.
+              Like any server, it sees your IP address and browser.</li>
             <li>On the button at step 3: requests to our server. It shows your IP, provider and headers, and checks the IP
               through ipquery.io (ipinfo.io as fallback) and Google DNS. The report is kept under your IP for an hour;
               the anonymous statistics (browser, OS, country) do not include the IP. If our server is down, the browser asks
@@ -219,11 +219,11 @@ export default {
   },
 
   units: { gb: 'GB', yes: 'yes', no: 'no' },
-  // The family footer, the same on every morgunov.tech page: name · year · the build mark (the
-  // version, a link to the changelog on GitHub) on the left, the privacy line on the right.
-  footer: version => `<span>morgunov.tech / fingerprint · 2026 · <a class="v4-build" href="${CHANGELOG_URL}" target="_blank" rel="noopener noreferrer">v${version}</a></span><span class="v4-foot-privacy">Everything is computed in your browser</span>`,
+  // The privacy line of the family footer. The footer itself is in the markup (index.html): name ·
+  // year · the build mark on the left, this line on the right.
+  footerPrivacy: 'Everything is computed in your browser',
   // What the page says about its own hosting: under the walk, not in the footer.
-  pageNote: 'Hosted on Cloudflare. Cloudflare Web Analytics collects anonymous visit statistics (no cookies, no personal data).',
+  pageNote: 'Hosted on Cloudflare.',
   footerVisits: n => `Checked ${n} times`,
   statVisitors: pct => `${pct}% of visitors`,
   errorMessage: msg => `Error: ${msg}`,

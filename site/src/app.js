@@ -1,14 +1,14 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION, LANG_KEY } from './config.js?v=3.3.6';
-import { getEl, esc } from './dom.js?v=3.3.6';
-import { state, snapshot } from './state.js?v=3.3.6';
-import { I18N, textsFor } from './i18n/index.js?v=3.3.6';
-import { getSnapshot } from './signals.js?v=3.3.6';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=3.3.6';
-import { runTrackerTests } from './trackers.js?v=3.3.6';
-import { renderWalk } from './walk.js?v=3.3.6';
-import { handleShareClick, handleSaveClick } from './share.js?v=3.3.6';
+import { APP_VERSION, LANG_KEY } from './config.js?v=3.3.7';
+import { getEl, esc } from './dom.js?v=3.3.7';
+import { state, snapshot } from './state.js?v=3.3.7';
+import { I18N, textsFor } from './i18n/index.js?v=3.3.7';
+import { getSnapshot } from './signals.js?v=3.3.7';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=3.3.7';
+import { runTrackerTests } from './trackers.js?v=3.3.7';
+import { renderWalk } from './walk.js?v=3.3.7';
+import { handleShareClick, handleSaveClick } from './share.js?v=3.3.7';
 
 /* ---- The family chrome ---- */
 
@@ -91,9 +91,14 @@ function startProbes() {
     .catch(err => console.warn('WebRTC probe failed', err));
 }
 
+// The family footer is in the markup (index.html), so it is there without JavaScript. The script
+// only puts its privacy line into the page's language and names the release it runs; the year is
+// src/year.js's.
 function renderFooter(t) {
-  const footerEl = getEl('footerText');
-  if (footerEl) footerEl.innerHTML = typeof t.footer === 'function' ? t.footer(APP_VERSION) : (t.footer || '');
+  const privacy = getEl('footerPrivacy');
+  if (privacy) privacy.textContent = t.footerPrivacy || '';
+  const build = getEl('buildMark');
+  if (build) build.textContent = `v${APP_VERSION}`;
   const note = getEl('pageNote');
   if (note) note.textContent = t.pageNote || '';
   updateFooterVisitCount(t);

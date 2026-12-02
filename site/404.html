@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <!-- The theme before first paint, the same script as index.html. -->
-  <script src="/src/theme-init.js?v=3.3.6"></script>
+  <script src="/src/theme-init.js?v=3.3.7"></script>
   <!-- Served by Cloudflare Pages, with a 404 status, for any path that is not a file of the site.
        Without a 404.html Pages answers every path with index.html and 200 (the single-page fallback),
        which a crawler reads as a site where every address exists — and /robots.txt, /sitemap.xml
@@ -17,21 +17,22 @@
   <!-- morgunov.tech design system v1 from its canonical origin (ds/v1/USAGE.md in about-me-page);
        the same four files, same hashes, as index.html. The chrome (the bar, the theme menu, the
        button, the footer) is the family's; the rules below lay out the one block. -->
-  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/fonts.css?v=64eea157" />
-  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=5629caeb" />
-  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=0e404315" />
-  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=52192cae" />
+  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/fonts.css?v=499be680" />
+  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=50fa198d" />
+  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=03b78c6e" />
+  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=e3070e59" />
   <style>
     body{margin:0;background:var(--v4-bg,#edeae5);color:var(--v4-fg,#14110d);font-family:var(--v4-sans,"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif)}
-    main{font-size:15px;line-height:1.6}
+    main{font-size:16px;line-height:1.6}
     .v4-root{max-width:824px}
-    h1{font-size:22px;font-weight:600;letter-spacing:-0.015em;margin:0 0 8px}
-    .label{font-family:var(--v4-mono,ui-monospace,monospace);font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--v4-muted,#5a554c);margin:0 0 8px}
-    .block{background:var(--v4-paper,#f5f2ed);border:1px solid var(--v4-line,#c9c5bd);padding:18px;margin:16px 0}
-    .block p{margin:6px 0}
+    h1{font-size:24px;font-weight:600;letter-spacing:-0.015em;line-height:1.25;margin:0 0 8px}
+    .label{font-family:var(--v4-mono,ui-monospace,monospace);font-size:13px;color:var(--v4-muted,#5a554c);margin:0 0 8px}
+    .block{background:var(--v4-paper,#f5f2ed);border:1px solid var(--v4-line,#c9c5bd);padding:24px;margin:16px 0}
+    .block p{margin:8px 0}
     .block p a{color:var(--v4-fg,#14110d);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;text-decoration-color:var(--v4-line,#c9c5bd);transition:color .15s ease,text-decoration-color .15s ease}
     .block p a:hover,.block p a:focus-visible{color:var(--v4-orange-text,#b03e10);text-decoration-color:var(--v4-orange-text,#b03e10)}
     .block .v4-btn{margin-top:12px}
+    @media (max-width:640px){.block{padding:16px} h1{font-size:20px}}
     @media (prefers-reduced-motion: reduce){*{transition-duration:0.001ms!important}}
   </style>
 </head>
@@ -65,14 +66,15 @@
       <p>Fingerprint — одна страница, и она по адресу <a href="/">fprint.morgunov.tech</a>. Проверьте адрес или начните с главной.</p>
       <p lang="en">There is no such page. Fingerprint is a single page at <a href="/">fprint.morgunov.tech</a>.</p>
       <p lang="uz">Bunday sahifa yo‘q. Fingerprint — bitta sahifa: <a href="/">fprint.morgunov.tech</a>.</p>
-      <a class="v4-btn v4-btn-primary" href="/">На главную · Home</a>
+      <a class="v4-btn v4-btn-primary" href="/">На главную&nbsp;· Home</a>
     </section>
   </main>
   <footer class="v4-foot">
-    <span>morgunov.tech / fingerprint · 2026 · <a class="v4-build" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v3.3.6</a></span>
+    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v3.3.7</a></span>
     <span class="v4-foot-privacy">Всё считается в вашем браузере</span>
   </footer>
 </div>
-<script defer src="/src/chrome.js?v=57a9beca"></script>
+<script defer src="/src/chrome.js?v=1730f2ec"></script>
+<script defer src="/src/year.js?v=3.3.7"></script>
 </body>
 </html>

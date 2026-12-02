@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <!-- The theme before first paint: data-theme on <html>, the attribute the design system's tokens
        switch on. A plain script, not a module, so it runs before the stylesheets arrive. -->
-  <script src="/src/theme-init.js?v=3.3.6"></script>
+  <script src="/src/theme-init.js?v=3.3.7"></script>
   <title id="pageTitle">Fingerprint — кто и что узнаёт о вас, пока вы открываете сайт</title>
   <meta id="metaDescription" name="description" content="Шесть шагов от включения ноутбука до открытого сайта: кто и что узнаёт о вас на каждом, на ваших реальных данных, и что с этим делать." />
   <link rel="canonical" href="https://fprint.morgunov.tech/" />
@@ -80,11 +80,11 @@
   <link rel="preload" as="font" type="font/woff2" href="https://s.morgunov.tech/fonts/plex-sans-cyr-600.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="https://s.morgunov.tech/fonts/plex-sans-latin-400.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="https://s.morgunov.tech/fonts/plex-sans-latin-600.woff2" crossorigin />
-  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/fonts.css?v=64eea157" />
-  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=5629caeb" />
-  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=0e404315" />
-  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=52192cae" />
-  <link rel="stylesheet" href="/assets/app.css?v=3.3.6" />
+  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/fonts.css?v=499be680" />
+  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=50fa198d" />
+  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=03b78c6e" />
+  <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=e3070e59" />
+  <link rel="stylesheet" href="/assets/app.css?v=3.3.7" />
 </head>
 <body class="v4-page">
 <!-- The family chrome of morgunov.tech (ds/v1/USAGE.md, "Service chrome"): the skip link, the bar
@@ -143,8 +143,8 @@
             Сервис бесплатный, без рекламы и регистрации. Что всё-таки уходит в сеть:
           </p>
           <ul class="fp-list">
-            <li>При открытии страницы — запрос общей статистики к нашему серверу на Cloudflare и подсчёт
-              просмотра Cloudflare Web Analytics без cookie. Как любой сервер, они видят ваш IP-адрес и браузер.</li>
+            <li>При открытии страницы — запрос общей статистики к нашему серверу на Cloudflare.
+              Как любой сервер, он видит ваш IP-адрес и браузер.</li>
             <li>По кнопке на шаге 3 — запросы к нашему серверу. Он показывает ваш IP, провайдера и заголовки
               и проверяет IP через ipquery.io (запасной — ipinfo.io) и Google DNS.
               Отчёт хранится под вашим IP один час; в анонимную статистику (браузер, ОС, страна) IP не попадает.
@@ -178,12 +178,20 @@
     <p class="page-note" id="pageNote"></p>
     <p class="page-note" id="footerVisitCount" hidden></p>
   </main>
-  <footer class="v4-foot" id="footerText"></footer>
+  <!-- The family footer, in the markup so a reader without JavaScript has it: name · year · the
+       build mark on the left, the privacy line on the right. src/app.js puts the privacy line in
+       the page's language; src/year.js sets the year from the visitor's clock (the number here is
+       the fallback without JavaScript). -->
+  <footer class="v4-foot">
+    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" id="buildMark" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v3.3.7</a></span>
+    <span class="v4-foot-privacy" id="footerPrivacy">Всё считается в вашем браузере</span>
+  </footer>
 </div>
 
 <!-- The family chrome's script: a copy of https://s.morgunov.tech/ds/v1/chrome.js kept on this
      origin (the page runs no script from another one); ?v= is the content hash of the copy. -->
-<script defer src="/src/chrome.js?v=57a9beca"></script>
-<script type="module" src="/src/app.js?v=3.3.6"></script>
+<script defer src="/src/chrome.js?v=1730f2ec"></script>
+<script defer src="/src/year.js?v=3.3.7"></script>
+<script type="module" src="/src/app.js?v=3.3.7"></script>
 </body>
 </html>
