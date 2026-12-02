@@ -85,17 +85,13 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
     assert.doesNotMatch(shown, /[^;]·/, `${file}: a «·» is written as &nbsp;·`);
   }
   // The year is the visitor's clock's, not a release's: the number in the markup is only the
-  // fallback, and src/year.js writes the current year into every [data-year] of the page. Run
-  // here on a clock set to another year, it must change the mark.
+  // fallback, and src/year.js writes the current year into every [data-year] of the page (it is
+  // run further down, on a clock set to another year). A plain script that names no year itself.
   {
-    const marks = [{ textContent: year }, { textContent: year }];
-    const asked = [];
-    class FutureDate extends Date { getFullYear() { return 2031; } }
-    new Function('document', 'Date', read('site/src/year.js'))({ querySelectorAll: selector => { asked.push(selector); return marks; } }, FutureDate);
-    assert.deepEqual(asked, ['[data-year]']);
-    assert.deepEqual(marks.map(mark => mark.textContent), ['2031', '2031'], 'src/year.js sets the year from the clock');
-    assert.ok(!/\b20\d\d\b/.test(read('site/src/year.js').replace(/^\s*\/\/.*$/gm, '')), 'src/year.js names no year');
-    assert.ok(!/^\s*(import|export)\b/m.test(read('site/src/year.js')), 'year.js is a plain script');
+    const yearLines = read('site/src/year.js').split('\n').map(line => line.trim()).filter(line => !line.startsWith('//'));
+    assert.ok(!yearLines.some(line => /20\d\d/.test(line)), 'src/year.js names no year');
+    assert.ok(!yearLines.some(line => /^(import|export)\b/.test(line)), 'year.js is a plain script');
+    assert.ok(yearLines.join('\n').includes("document.querySelectorAll('[data-year]')"), 'year.js finds the marks by data-year');
   }
   // The script only puts the privacy line into the page's language: a plain string in each file.
   for (const lang of ['ru', 'en', 'uz']) {
@@ -990,6 +986,25 @@ const waitFor = async (cond, label) => {
     const used = new Set([...srcText.matchAll(/\bt\.([a-zA-Z]+(?:\.[a-zA-Z]+)*)/g)].map(m => m[1]));
     const unknown = [...used].filter(k => !known.has(k) && !known.has(k.split('.').slice(0, -1).join('.')));
     assert.deepEqual(unknown, [], 'strings the modules read but ru.js lacks');
+  }
+
+  /* ============ The footer's year: src/year.js on a clock set to another year ============ */
+  {
+    const marks = [{ textContent: '2026' }, { textContent: '2026' }];
+    const asked = [];
+    const RealDate = globalThis.Date;
+    const realQuery = documentStub.querySelectorAll;
+    class FutureDate extends RealDate { getFullYear() { return 2031; } }
+    globalThis.Date = FutureDate;
+    documentStub.querySelectorAll = selector => { asked.push(selector); return marks; };
+    try {
+      await import(moduleUrl('./site/src/year.js'));
+    } finally {
+      globalThis.Date = RealDate;
+      if (realQuery) documentStub.querySelectorAll = realQuery; else delete documentStub.querySelectorAll;
+    }
+    assert.deepEqual(asked, ['[data-year]']);
+    assert.deepEqual(marks.map(mark => mark.textContent), ['2031', '2031'], 'src/year.js sets the year from the clock');
   }
 
   /* ============ The page: start-up, the walk, controls, languages, the network check ============ */
