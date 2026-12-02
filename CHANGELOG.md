@@ -2,6 +2,21 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 3.3.7 — 2026-12-02
+
+The page moves to the current morgunov.tech design system and keeps the system's rules in its own styles; it no longer loads Cloudflare Web Analytics. What the page checks and what it sends to its own server do not change.
+
+- **The current layer.** `index.html` and `404.html` pin today's `fonts`, `tokens`, `base` and `components` of `https://s.morgunov.tech/ds/v1/` (`499be680`, `50fa198d`, `03b78c6e`, `e3070e59`). The old pins were several releases behind, and an old pin is not a frozen version: it answers with whatever the edge stored last. `src/chrome.js` is the layer's script of today, byte for byte (`1730f2ec`).
+- **Text is one size.** The page's text — the intro of a step, the line under its title, the list of the sum — is 16px (it was 15px, and 16px only in high contrast). The titles of the intro, the steps and the raw-data block are 24px, and 20px on a phone — 640px and below, the family's breakpoint (the page's was 720px, so a 700px window now gets the desktop sizes and the 24px padding of a card). The title of the checklist in the sum is 18px. The notes under a group, the line under a name in «Кто узнаёт» and «у N% посетителей» are 14px (they were 12–13px). A value in a row is set in the regular weight: 500 is the weight of something to press.
+- **One caption style.** The status badges («Не обнаружен», «Не заблокирована») are the family's caption — sans caps, 12px — like the labels over the groups; they were mono caps. «Шаг 1 из 6» is a plain mono label, no caps, and so is the «404» of the error page.
+- **Gaps from the family's scale** (4 · 8 · 12 · 16 · 24): a card pads 24px (16px on a phone), the rows of data stand 16px apart; the odd 6, 10, 14, 18, 20 and 22px are gone. The page is about a tenth longer for it.
+- **No flags.** The location row came with a flag («🇺🇿 Ташкент, Узбекистан») and so did every language («🇷🇺 ru-RU»; English was always the British flag). The family uses no emoji, and the words already say it: the rows read «Ташкент, Узбекистан» and «ru-RU, en-US». The place is put on the page as text now, not as markup.
+- **The footer is in the page.** The script used to build it, so a reader without JavaScript had none. It is the markup of `index.html` now, as on `404.html`; the script only says the privacy line in the page's language, and the `/en/` Function does the same for a reader that runs no scripts. The year follows the visitor's clock (`src/year.js`, on both pages), so the line is right on 1 January without a release; the number in the markup is the fallback. A «·» of the line keeps to the word before it, so a wrapped line never starts with one.
+- **No Cloudflare Web Analytics.** The page-view counter is switched off for fprint.morgunov.tech in the Cloudflare dashboard, so the page runs no script from another origin. The intro's «what goes out» list (Russian, English, Uzbek), the note under the walk (now «Сервис размещён на Cloudflare.»), `llms.txt` and both READMEs no longer mention it. What stays as it was: on load the page asks its own server on Cloudflare for the aggregate statistics («Проверено N раз»), and that server sees your IP and browser, as any server does.
+- **Docs.** The READMEs list `site/probe-64k.bin` (the 64 KB control file of the TofsDevOps reachability probe, added in #58) and `src/year.js`; `sitemap.xml` is dated today.
+- `selftest.js`: the footer of both pages to the letter, the year set from the clock (run on a clock of another year), no «·» without its no-break space, no emoji in any file of the page, the English privacy line on `/en/`.
+- Version 3.3.7 in the page, `CHANGELOG.md`, the Worker and the asset addresses (`?v=3.3.7`). The Worker's code did not change: its version string follows the release, and it can be deployed again whenever convenient.
+
 ## 3.3.6 — 2026-12-02
 
 The link preview no longer carries a year. What the page checks and sends does not change.

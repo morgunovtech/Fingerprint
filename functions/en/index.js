@@ -4,8 +4,8 @@
 // is (GPTBot, ClaudeBot, PerplexityBot run no scripts): until 3.3.4 they got the English <title>
 // over a Russian heading and a Russian intro under <html lang="en">. site/index.html carries the
 // Russian page, so this rewrites it on the way out: the head tags, the family chrome's labels, the
-// heading, the intro and the JSON-LD description. The page itself picks English from the address
-// (langFromPath in site/src/app.js) and sets the same words after load.
+// heading, the intro, the footer's privacy line and the JSON-LD description. The page itself picks
+// English from the address (langFromPath in site/src/app.js) and sets the same words after load.
 // The words of the body come from site/src/i18n/en.js itself, fetched from the site's own assets
 // (englishStrings), so the English text has one home; the head tags are the EN table below.
 // selftest.js runs englishPage() over site/index.html and fails when a tag it rewrites has
@@ -65,7 +65,8 @@ const BODY = s => [
   ]),
   ['heading', /<h1 id="introTitle" class="intro-title">[^<]*<\/h1>/, `<h1 id="introTitle" class="intro-title">${text(s.introTitle)}</h1>`],
   ['intro', /(<div id="introText" class="small intro-content--rich">)([\s\S]*?)(<\/div>\n {2}<\/section>)/,
-    (_, open, ru, close) => `${open}<template lang="ru">${ru}</template>${s.introRichHtml}${close}`]
+    (_, open, ru, close) => `${open}<template lang="ru">${ru}</template>${s.introRichHtml}${close}`],
+  ['footer privacy line', /<span class="v4-foot-privacy" id="footerPrivacy">[^<]*<\/span>/, `<span class="v4-foot-privacy" id="footerPrivacy">${text(s.footerPrivacy)}</span>`]
 ];
 
 // The page with the English tags, and the names of the tags it could not find. Without `strings`
@@ -89,12 +90,14 @@ export function englishStrings(source) {
   const modes = src.match(/\n {2}theme: \{ modes: \{ light: '([^'\\]*)', dark: '([^'\\]*)', auto: '([^'\\]*)', 'high-contrast': '([^'\\]*)' \} \},\n/);
   const title = src.match(/\n {2}introTitle: '([^'\\]*)',\n/);
   const intro = src.match(/\n {2}introRichHtml: \/\* html \*\/`([^`$\\]*)`,\n/);
-  if (!chrome || !modes || !title || !intro) return null;
+  const privacy = src.match(/\n {2}footerPrivacy: '([^'\\]*)',\n/);
+  if (!chrome || !modes || !title || !intro || !privacy) return null;
   return {
     skip: chrome[1], changeLanguage: chrome[2], changeTheme: chrome[3],
     modes: { light: modes[1], dark: modes[2], auto: modes[3], 'high-contrast': modes[4] },
     introTitle: title[1],
-    introRichHtml: intro[1]
+    introRichHtml: intro[1],
+    footerPrivacy: privacy[1]
   };
 }
 

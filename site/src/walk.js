@@ -1,13 +1,13 @@
 // The walk: six steps from opening the device to a loaded site, each on the visitor's real data,
 // then the sum of who learned what and the raw data for the curious.
 
-import { getEl, esc, mkRow } from './dom.js?v=3.3.6';
-import { state, snapshot } from './state.js?v=3.3.6';
-import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES, countryCodeToFlag, langToFlag } from './device.js?v=3.3.6';
-import { resolveCountryCode, getStatPercent } from './network.js?v=3.3.6';
-import { blockerDetected, trackerRows } from './trackers.js?v=3.3.6';
-import { LOCAL_TZ } from './signals.js?v=3.3.6';
-import { resolveShareUrl } from './share.js?v=3.3.6';
+import { getEl, mkRow } from './dom.js?v=3.3.7';
+import { state, snapshot } from './state.js?v=3.3.7';
+import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=3.3.7';
+import { resolveCountryCode, getStatPercent } from './network.js?v=3.3.7';
+import { blockerDetected, trackerRows } from './trackers.js?v=3.3.7';
+import { LOCAL_TZ } from './signals.js?v=3.3.7';
+import { resolveShareUrl } from './share.js?v=3.3.7';
 
 const browserGroup = detectBrowserGroup();
 // Which <details> the visitor opened, so a re-render keeps them open.
@@ -98,7 +98,7 @@ function placeOfIp(t) {
   const city = CITY_NAMES[rawCity]?.[state.lang] || rawCity;
   const country = COUNTRY_NAMES[code.toUpperCase()]?.[state.lang] || rawCountry;
   if (!city && !country) return null;
-  return `${code ? countryCodeToFlag(code) + ' ' : ''}${[city, country].filter(Boolean).join(', ')}`;
+  return [city, country].filter(Boolean).join(', ');
 }
 
 function ispName() {
@@ -162,7 +162,7 @@ function buildSteps(basic, t) {
       [r.cores, basic.hw?.hardwareConcurrency ? r.coresValue(basic.hw.hardwareConcurrency) : null],
       [r.battery, batteryText],
       [r.timezone, basic.timezone || null, { code: true }],
-      [r.languages, (basic.languages || []).slice(0, 5).map(l => `${langToFlag(l)} ${esc(l)}`).join(', ') || null, { html: true }]
+      [r.languages, (basic.languages || []).slice(0, 5).join(', ') || null]
     ] }],
     how: s.s1.how, danger: s.s1.danger, action: s.s1.action
   });
@@ -186,7 +186,7 @@ function buildSteps(basic, t) {
     networkBlocks.push({ title: labels.measured, rows: [
       [r.ip, state.serverData.ip, { code: true }],
       [r.isp, isp],
-      [r.location, placeOfIp(t), { html: true }],
+      [r.location, placeOfIp(t)],
       [r.connection, t.connection[ct] || null],
       [r.vpn, vpnLikely(basic) ? r.detected : r.notDetected, { badge: vpnLikely(basic) ? 'danger' : 'safe' }],
       [r.ipTimezone, ipTz ? (sameZone ? r.same : r.mismatch(ipTz, LOCAL_TZ || '?')) : null]
@@ -357,7 +357,7 @@ function renderDetails(basic, t, ctx) {
       [r.permissions, Object.entries(basic.perms || {}).map(([k, v]) => `${k}: ${v}`).join(', ') || r.none]
     ]],
     [g.network, state.serverData ? [
-      [r.ip, state.serverData.ip, { code: true }], [r.isp, ctx.isp], [r.location, placeOfIp(t), { html: true }], [r.ipTimezone, details.timezone || null, { code: true }],
+      [r.ip, state.serverData.ip, { code: true }], [r.isp, ctx.isp], [r.location, placeOfIp(t)], [r.ipTimezone, details.timezone || null, { code: true }],
       [r.connection, t.connection[String(state.scan?.geolocation?.connection_type || '').toLowerCase()] || null], ['ASN', state.scan?.geolocation?.asn || null, { code: true }]
     ] : pending],
     [g.server, state.whoamiData ? [

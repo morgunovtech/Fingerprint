@@ -251,7 +251,7 @@ export function formatGpuRenderer(renderer) {
   return renderer.replace(/^ANGLE \((.*)\)$/, '$1').replace(/Direct3D.+/i, '').replace(/OpenGL ES [0-9.]+/i, '').replace(/,\s*$/, '').trim();
 }
 
-/* ---- Places and flags ---- */
+/* ---- Places ---- */
 
 export const COUNTRY_NAMES = {
   US: { ru: 'США', en: 'USA', uz: 'AQSH' },
@@ -275,14 +275,3 @@ export const CITY_NAMES = {
   Bishkek: { ru: 'Бишкек', uz: 'Bishkek' },
   'Saint Petersburg': { ru: 'Санкт-Петербург', uz: 'Sankt-Peterburg' }
 };
-
-export const LANGUAGE_FLAGS = { en: '🇬🇧', ru: '🇷🇺', uz: '🇺🇿', uk: '🇺🇦', de: '🇩🇪', fr: '🇫🇷', es: '🇪🇸', pt: '🇧🇷', zh: '🇨🇳', ja: '🇯🇵', ko: '🇰🇷', ar: '🇸🇦', hi: '🇮🇳', tr: '🇹🇷', kk: '🇰🇿', ky: '🇰🇬', tg: '🇹🇯' };
-export function langToFlag(code) {
-  return LANGUAGE_FLAGS[String(code).split('-')[0].toLowerCase()] || '🏳️';
-}
-
-export function countryCodeToFlag(cc) {
-  if (!cc || cc.length !== 2) return '';
-  const a = cc.toUpperCase();
-  return String.fromCodePoint(0x1F1E6 + a.charCodeAt(0) - 65, 0x1F1E6 + a.charCodeAt(1) - 65);
-}

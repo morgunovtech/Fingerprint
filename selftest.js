@@ -36,14 +36,15 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   assert.match(head, /<meta name="yandex-verification" content="33eb7fdb9bb757df" \/>/);
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(blocks.length, 1, 'one JSON-LD block');
-  // The page's scripts are its own files: the theme before first paint, the family chrome and the
-  // module entry point; no inline code, no script from another origin. src/chrome.js is a copy of
+  // The page's scripts are its own files: the theme before first paint, the family chrome, the
+  // footer's year and the module entry point; no inline code, no script from another origin. src/chrome.js is a copy of
   // https://s.morgunov.tech/ds/v1/chrome.js, named by the content hash the design system gives
   // that file (the first eight hex digits of its SHA-1), so a copy that drifted fails here.
   const chromeHash = createHash('sha1').update(fs.readFileSync(path.join(SITE, 'src/chrome.js'))).digest('hex').slice(0, 8);
   const chromeScript = `<script defer src="/src/chrome.js?v=${chromeHash}">`;
   const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]);
-  assert.deepEqual(scripts, [`<script src="/src/theme-init.js?v=${APP_VERSION}">`, '<script type="application/ld+json">', chromeScript, `<script type="module" src="/src/app.js?v=${APP_VERSION}">`], scripts.join(' '));
+  const yearScript = `<script defer src="/src/year.js?v=${APP_VERSION}">`;
+  assert.deepEqual(scripts, [`<script src="/src/theme-init.js?v=${APP_VERSION}">`, '<script type="application/ld+json">', chromeScript, yearScript, `<script type="module" src="/src/app.js?v=${APP_VERSION}">`], scripts.join(' '));
   assert.ok(read('site/src/chrome.js').startsWith('/* morgunov.tech design system — v1 — chrome.js'), 'src/chrome.js is the design system\'s file');
   // The morgunov.tech design system from its origin, fonts → tokens → base → components, pinned by
   // content hash, then the page's own stylesheet; 404.html links the same four files with the same hashes.
@@ -54,6 +55,7 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   assert.deepEqual([...notFound.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)].map(m => m[1]), sheets.slice(0, 4), '404.html: the same design-system files');
   assert.ok(notFound.includes(`<script src="/src/theme-init.js?v=${APP_VERSION}"></script>`), '404.html loads theme-init.js at the release address');
   assert.ok(notFound.includes(`${chromeScript}</script>`), '404.html runs the same chrome script');
+  assert.deepEqual([...notFound.matchAll(/<script\b[^>]*>/g)].map(m => m[0]), [`<script src="/src/theme-init.js?v=${APP_VERSION}">`, chromeScript, yearScript], '404.html: its scripts');
 
   // The family chrome (ds/v1/USAGE.md in about-me-page, "Service chrome"): every part is in the
   // markup of both pages, the theme menu has the four themes in the family's order, and the page
@@ -67,15 +69,41 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   assert.ok(html.includes('<div class="v4-dropdown v4-lang">'), 'the language menu');
   assert.deepEqual([...html.matchAll(/class="v4-menu-item v4-lang-link"[^>]*data-lang="([a-z]+)"/g)].map(m => m[1]), ['ru', 'en', 'uz']);
   assert.ok(html.indexOf('v4-dropdown v4-lang') < html.indexOf('v4-dropdown v4-theme'), 'language, then theme at the edge');
-  // The footer is the family's, to the letter: name · year · the build mark (the version, a link
-  // to CHANGELOG.md on GitHub) on the left, the privacy line on the right, and nothing else.
+  // The footer is the family's, to the letter, and it is in the markup of both pages, so a reader
+  // without JavaScript has it: name · year · the build mark (the version, a link to CHANGELOG.md
+  // on GitHub) on the left, the privacy line on the right, and nothing else. A «·» keeps to the
+  // word before it (&nbsp;·), so a wrapped line never starts with one.
   const changelogUrl = 'https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md';
-  assert.ok(read('site/src/config.js').includes(`export const CHANGELOG_URL = '${changelogUrl}';`));
-  for (const lang of ['ru', 'en', 'uz']) {
-    const line = read(`site/src/i18n/${lang}.js`).split('\n').find(l => l.startsWith('  footer: version =>'));
-    assert.match(line, /^  footer: version => `<span>morgunov\.tech \/ fingerprint · 2026 · <a class="v4-build" href="\$\{CHANGELOG_URL\}" target="_blank" rel="noopener noreferrer">v\$\{version\}<\/a><\/span><span class="v4-foot-privacy">[^<]+<\/span>`,$/, `${lang}: the footer`);
+  const footOf = text => text.match(/<footer class="v4-foot">\n([\s\S]*?)\n {2}<\/footer>/)?.[1].split('\n').map(line => line.trim());
+  const footLine = (id, year) => `<span>morgunov.tech / fingerprint&nbsp;· <span data-year>${year}</span>&nbsp;· <a class="v4-build"${id} href="${changelogUrl}" target="_blank" rel="noopener noreferrer">v${APP_VERSION}</a></span>`;
+  const year = html.match(/<span data-year>(\d{4})<\/span>/)?.[1];
+  assert.ok(year, 'index.html: the footer carries a year for a reader without JavaScript');
+  assert.deepEqual(footOf(html), [footLine(' id="buildMark"', year), '<span class="v4-foot-privacy" id="footerPrivacy">Всё считается в вашем браузере</span>'], 'index.html: the footer');
+  assert.deepEqual(footOf(notFound), [footLine('', year), '<span class="v4-foot-privacy">Всё считается в вашем браузере</span>'], '404.html: the footer');
+  for (const [file, text] of [['site/index.html', html], ['site/404.html', notFound]]) {
+    const shown = text.replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<style\b[\s\S]*?<\/style>/g, '');
+    assert.doesNotMatch(shown, /[^;]·/, `${file}: a «·» is written as &nbsp;·`);
   }
-  assert.ok(notFound.includes(`<span>morgunov.tech / fingerprint · 2026 · <a class="v4-build" href="${changelogUrl}" target="_blank" rel="noopener noreferrer">v${APP_VERSION}</a></span>`), '404.html: the build mark');
+  // The year is the visitor's clock's, not a release's: the number in the markup is only the
+  // fallback, and src/year.js writes the current year into every [data-year] of the page. Run
+  // here on a clock set to another year, it must change the mark.
+  {
+    const marks = [{ textContent: year }, { textContent: year }];
+    const asked = [];
+    class FutureDate extends Date { getFullYear() { return 2031; } }
+    new Function('document', 'Date', read('site/src/year.js'))({ querySelectorAll: selector => { asked.push(selector); return marks; } }, FutureDate);
+    assert.deepEqual(asked, ['[data-year]']);
+    assert.deepEqual(marks.map(mark => mark.textContent), ['2031', '2031'], 'src/year.js sets the year from the clock');
+    assert.ok(!/\b20\d\d\b/.test(read('site/src/year.js').replace(/^\s*\/\/.*$/gm, '')), 'src/year.js names no year');
+    assert.ok(!/^\s*(import|export)\b/m.test(read('site/src/year.js')), 'year.js is a plain script');
+  }
+  // The script only puts the privacy line into the page's language: a plain string in each file.
+  for (const lang of ['ru', 'en', 'uz']) {
+    const source = read(`site/src/i18n/${lang}.js`);
+    assert.match(source, /\n  footerPrivacy: '[^'\\]+',\n/, `${lang}: the footer's privacy line`);
+    assert.ok(!/\n  footer:/.test(source) && !/\b20\d\d\b/.test(source.match(/\n  footerPrivacy: [^\n]+/)[0]), `${lang}: no footer markup and no year in the strings`);
+  }
+  assert.ok(read('site/src/i18n/ru.js').includes("\n  footerPrivacy: 'Всё считается в вашем браузере',\n"), 'the Russian privacy line is the one in the markup');
   for (const gone of ['changelogModal', 'versionBtn', 'footer-note']) assert.ok(!html.includes(gone) && !notFound.includes(gone), gone);
   assert.ok(!fs.existsSync(path.join(SITE, 'src/changelog.js')), 'the page keeps no changelog of its own');
   const appCss = read('site/assets/app.css');
@@ -89,15 +117,17 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   assert.ok(!/^\s*(import|export)\b/m.test(themeInit), 'theme-init.js is a plain script');
 
   // The design system's rules: square corners, no shadows or gradients, nothing heavier than 600, no
-  // theme classes, no emoji in the chrome and the strings (the data may carry flags: device.js is not checked).
+  // theme classes, no emoji anywhere on the page: not in the chrome, the strings or the data rows
+  // (until 3.3.7 a country and a language came with a flag).
   for (const file of ['site/assets/app.css', 'site/index.html', 'site/404.html']) {
     const text = read(file);
     for (const pattern of [/border-radius/, /box-shadow/, /gradient\(/, /font-weight:\s*[789]00/, /\bforce-(light|dark|contrast)\b/]) assert.ok(!pattern.test(text), `${file}: ${pattern.source}`);
   }
   const emoji = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u;
-  for (const file of ['site/index.html', 'site/404.html', 'site/src/app.js', 'site/src/config.js', 'site/src/walk.js', 'site/src/i18n/ru.js', 'site/src/i18n/en.js', 'site/src/i18n/uz.js']) {
-    assert.ok(!emoji.test(read(file)), `${file}: no emoji in the chrome and the strings`);
+  for (const file of ['site/index.html', 'site/404.html', 'site/assets/app.css', ...fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js')).map(f => `site/src/${f}`), 'site/src/i18n/ru.js', 'site/src/i18n/en.js', 'site/src/i18n/uz.js']) {
+    assert.ok(!emoji.test(read(file)), `${file}: no emoji`);
   }
+  assert.ok(!/fromCodePoint\(0x1F1E6/.test(read('site/src/device.js')), 'device.js builds no flag');
 
   // Every import between the modules names the release (?v=), as the page's own asset links do, so a
   // browser that cached an earlier release never runs its modules under today's markup; and _headers
@@ -598,7 +628,8 @@ const waitFor = async (cond, label) => {
     assert.ok(strings, 'functions/en/index.js could not read the strings of site/src/i18n/en.js');
     assert.deepEqual(strings, {
       skip: I18N.en.chrome.skip, changeLanguage: I18N.en.chrome.changeLanguage, changeTheme: I18N.en.chrome.changeTheme,
-      modes: I18N.en.theme.modes, introTitle: I18N.en.introTitle, introRichHtml: I18N.en.introRichHtml
+      modes: I18N.en.theme.modes, introTitle: I18N.en.introTitle, introRichHtml: I18N.en.introRichHtml,
+      footerPrivacy: I18N.en.footerPrivacy
     });
     assert.equal(englishStrings('export default {};'), null, 'an unreadable module gives no strings');
     const { html: full, missing: bodyMissing } = englishPage(html, strings);
@@ -607,6 +638,7 @@ const waitFor = async (cond, label) => {
     assert.ok(full.includes(`<h1 id="introTitle" class="intro-title">${I18N.en.introTitle}</h1>`), 'the English heading');
     assert.ok(full.includes(`<a href="#main" class="skip-link" id="skipLink">${I18N.en.chrome.skip}</a>`), 'the English skip link');
     assert.ok(full.includes('<span id="langCode">EN</span>'), 'the language button says EN');
+    assert.ok(full.includes(`<span class="v4-foot-privacy" id="footerPrivacy">${I18N.en.footerPrivacy}</span>`), 'the English privacy line of the footer');
     assert.match(full, /aria-checked="true" href="\/en\/" hreflang="en"/);
     assert.match(full, /aria-checked="false" href="\/" hreflang="ru"/);
     for (const [value, label] of Object.entries(I18N.en.theme.modes)) assert.ok(full.includes(`data-theme-value="${value}" aria-checked="false">${label}</button>`), `theme ${value}`);
@@ -1026,6 +1058,10 @@ const waitFor = async (cond, label) => {
   assert.deepEqual(themeOptions.map(b => b.textContent), ['Светлая', 'Тёмная', 'Авто', 'Высокий контраст']);
   assert.equal(langOptions.length, 3);
   assert.deepEqual(checkedLang(), ['ru']);
+  // The footer is the markup's; the script names the release and says the privacy line in the
+  // page's language, and writes nothing else into it.
+  assert.equal(elements.get('buildMark').textContent, `v${APP_VERSION}`);
+  assert.equal(elements.get('footerPrivacy').textContent, 'Всё считается в вашем браузере');
   // A language item switches in place: the link is not followed, the choice is saved.
   let followed = true;
   (langOptions[1].listeners.click || []).forEach(cb => cb({ type: 'click', preventDefault() { followed = false; }, target: langOptions[1], currentTarget: langOptions[1] }));
@@ -1034,10 +1070,12 @@ const waitFor = async (cond, label) => {
   assert.equal(documentElement.lang, 'en');
   assert.deepEqual(checkedLang(), ['en']);
   assert.equal(localStore.get('fp_lang'), 'en');
+  assert.equal(elements.get('footerPrivacy').textContent, 'Everything is computed in your browser');
   langOptions[0].click();
   await settle();
   assert.equal(documentElement.lang, 'ru');
   assert.deepEqual(checkedLang(), ['ru']);
+  assert.equal(elements.get('footerPrivacy').textContent, 'Всё считается в вашем браузере');
 
   // Share and save (the buttons live in the sum and are handled by data-action)
   const shareBtnEl = summaryEl().querySelector('[data-action="share"]');

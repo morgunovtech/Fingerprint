@@ -1,5 +1,5 @@
 // Uzbek strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL, CHANGELOG_URL } from '../config.js?v=3.3.6';
+import { CANONICAL_URL } from '../config.js?v=3.3.7';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -25,8 +25,8 @@ export default {
             Xizmat bepul, reklamasiz va roʻyxatdan oʻtishsiz. Tarmoqqa chiqadigan narsalar:
           </p>
           <ul class="fp-list">
-            <li>Sahifa ochilganda: Cloudflare dagi serverimizga umumiy statistika soʻrovi va Cloudflare Web Analytics
-              cookie siz tashrifni sanaydi. Har qanday server kabi ular IP manzilingiz va brauzeringizni koʻradi.</li>
+            <li>Sahifa ochilganda: Cloudflare dagi serverimizga umumiy statistika soʻrovi.
+              Har qanday server kabi u IP manzilingiz va brauzeringizni koʻradi.</li>
             <li>3-qadamdagi tugma bosilganda: serverimizga soʻrovlar. U IP, provayder va sarlavhalarni koʻrsatadi, IP ni
               ipquery.io (zaxira: ipinfo.io) va Google DNS orqali tekshiradi. Hisobot IP ostida bir soat saqlanadi;
               anonim statistikaga (brauzer, OT, mamlakat) IP kirmaydi. Serverimiz ishlamasa, brauzer ochiq IP xizmatlaridan
@@ -220,11 +220,11 @@ export default {
   },
 
   units: { gb: 'GB', yes: 'ha', no: 'yoʻq' },
-  // The family footer, the same on every morgunov.tech page: name · year · the build mark (the
-  // version, a link to the changelog on GitHub) on the left, the privacy line on the right.
-  footer: version => `<span>morgunov.tech / fingerprint · 2026 · <a class="v4-build" href="${CHANGELOG_URL}" target="_blank" rel="noopener noreferrer">v${version}</a></span><span class="v4-foot-privacy">Hammasi brauzeringizda hisoblanadi</span>`,
+  // The privacy line of the family footer. The footer itself is in the markup (index.html): name ·
+  // year · the build mark on the left, this line on the right.
+  footerPrivacy: 'Hammasi brauzeringizda hisoblanadi',
   // What the page says about its own hosting: under the walk, not in the footer.
-  pageNote: 'Cloudflare da joylashtirilgan. Cloudflare Web Analytics anonim tashrif statistikasini yigʻadi (cookie va shaxsiy maʼlumotlarsiz).',
+  pageNote: 'Cloudflare da joylashtirilgan.',
   footerVisits: n => `${n} marta tekshirildi`,
   statVisitors: pct => `${pct}% tashrif buyuruvchilarda`,
   errorMessage: msg => `Xato: ${msg}`,

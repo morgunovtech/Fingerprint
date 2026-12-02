@@ -1,5 +1,5 @@
 // Russian strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL, CHANGELOG_URL } from '../config.js?v=3.3.6';
+import { CANONICAL_URL } from '../config.js?v=3.3.7';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -193,11 +193,11 @@ export default {
   },
 
   units: { gb: 'ГБ', yes: 'да', no: 'нет' },
-  // The family footer, the same on every morgunov.tech page: name · year · the build mark (the
-  // version, a link to the changelog on GitHub) on the left, the privacy line on the right.
-  footer: version => `<span>morgunov.tech / fingerprint · 2026 · <a class="v4-build" href="${CHANGELOG_URL}" target="_blank" rel="noopener noreferrer">v${version}</a></span><span class="v4-foot-privacy">Всё считается в вашем браузере</span>`,
+  // The privacy line of the family footer. The footer itself is in the markup (index.html): name ·
+  // year · the build mark on the left, this line on the right.
+  footerPrivacy: 'Всё считается в вашем браузере',
   // What the page says about its own hosting: under the walk, not in the footer.
-  pageNote: 'Сервис размещён на Cloudflare. Cloudflare Web Analytics собирает анонимную статистику посещений (без cookie и персональных данных).',
+  pageNote: 'Сервис размещён на Cloudflare.',
   footerVisits: n => `Проверено ${n} раз`,
   statVisitors: pct => `у ${pct}% посетителей`,
   errorMessage: msg => `Ошибка: ${msg}`,
