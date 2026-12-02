@@ -2,6 +2,12 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 3.3.6 — 2026-12-02
+
+The link preview no longer carries a year. What the page checks and sends does not change.
+
+- **Share card.** `site/share-card.png` and `site/share-card-en.png` are the family template's new renders (morgunov.tech design system, `templates/share-card`, cards `fingerprint-ru` and `fingerprint-en`): the top-right corner reads «Инструмент» / “Tool” instead of «Инструмент · 2026», which would have dated the picture every 1 January. The rest of the card is the same text; the file names stay, so the `og:image` addresses do not change. Telegram and LinkedIn show the new picture once their cache is refreshed (@WebpageBot, Post Inspector).
+
 ## 3.3.5 — 2026-11-29
 
 The page's title is short enough for search, and every address in `llms.txt` opens. What the page checks and sends does not change.
