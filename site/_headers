@@ -27,3 +27,12 @@ https://:project.pages.dev/*
 
 https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
+
+# A 64 KB file of random bytes for the reachability probe
+# (Tofs_DevOps_bot/probe/probe.py). The page with its files weighs under
+# 24 KB, too light to show a connection that a provider cuts after the first
+# 16 KB; the probe downloads this file to see whether a response of a real
+# size arrives whole. Nothing links to it and no visitor loads it.
+/probe-64k.bin
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
