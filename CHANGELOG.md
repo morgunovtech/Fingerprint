@@ -2,6 +2,15 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 3.3.8 — 2026-12-04
+
+The page links today's `components.css` of the morgunov.tech design system. It looks the same; what it checks and what it sends do not change.
+
+- **The pin.** `index.html` and `404.html` link `https://s.morgunov.tech/ds/v1/components.css?v=998bd07f` (it was `e3070e59`) — the file as s.morgunov.tech v4.16.0 released it. A pin is a cache key, not a frozen version: an old one answers with whatever the edge stored last.
+- **What changed in that file.** Both rules of `.v4-nav-group-cap` (the caption over a group of links in the phone menu) are gone, and at 960px and below `.v4-nav-group:last-child` has no line under it. This page uses neither class — its bar has no menu of links — so nothing on it moves.
+- **What stays.** The pins of `fonts.css`, `tokens.css` and `base.css` (`499be680`, `50fa198d`, `03b78c6e`) and `src/chrome.js` (`1730f2ec`) are current and were not touched.
+- Version 3.3.8 in the page, `CHANGELOG.md`, the Worker and the asset addresses (`?v=3.3.8`). The Worker's code did not change: its version string follows the release.
+
 ## 3.3.7 — 2026-12-02
 
 The page moves to the current morgunov.tech design system and keeps the system's rules in its own styles; it no longer loads Cloudflare Web Analytics. What the page checks and what it sends to its own server do not change.

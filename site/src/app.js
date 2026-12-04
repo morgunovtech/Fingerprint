@@ -1,14 +1,14 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION, LANG_KEY } from './config.js?v=3.3.7';
-import { getEl, esc } from './dom.js?v=3.3.7';
-import { state, snapshot } from './state.js?v=3.3.7';
-import { I18N, textsFor } from './i18n/index.js?v=3.3.7';
-import { getSnapshot } from './signals.js?v=3.3.7';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=3.3.7';
-import { runTrackerTests } from './trackers.js?v=3.3.7';
-import { renderWalk } from './walk.js?v=3.3.7';
-import { handleShareClick, handleSaveClick } from './share.js?v=3.3.7';
+import { APP_VERSION, LANG_KEY } from './config.js?v=3.3.8';
+import { getEl, esc } from './dom.js?v=3.3.8';
+import { state, snapshot } from './state.js?v=3.3.8';
+import { I18N, textsFor } from './i18n/index.js?v=3.3.8';
+import { getSnapshot } from './signals.js?v=3.3.8';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=3.3.8';
+import { runTrackerTests } from './trackers.js?v=3.3.8';
+import { renderWalk } from './walk.js?v=3.3.8';
+import { handleShareClick, handleSaveClick } from './share.js?v=3.3.8';
 
 /* ---- The family chrome ---- */
 
