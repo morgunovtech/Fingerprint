@@ -1213,6 +1213,24 @@ const waitFor = async (cond, label) => {
   assert.ok(/TLSv1\.3/.test(stepText(5)));
   assert.ok(!fetchLog.some(entry => entry.url.includes('workers.dev')));
 
+  // One release number in every place that names it: the page, the Worker (what /api/health
+  // reports), worker/package.json and the top entry of CHANGELOG.md. The footer and the ?v=
+  // addresses are checked against APP_VERSION above.
+  const changelogTop = read('CHANGELOG.md').match(/^## (\d+\.\d+\.\d+) — /m);
+  assert.ok(changelogTop, 'CHANGELOG.md starts with «## X.Y.Z — date»');
+  assert.equal(APP_VERSION, changelogTop[1], 'APP_VERSION is the top CHANGELOG entry');
+  assert.equal(read('worker/src/index.js').match(/^const VERSION = '([^']+)';/m)[1], APP_VERSION, 'the Worker VERSION');
+  assert.equal(JSON.parse(read('worker/package.json')).version, APP_VERSION, 'worker/package.json');
+
+  // The page answers with the deployed commit (X-Build), and Functions run on the two pages only.
+  const { onRequest } = await import(moduleUrl('./functions/_middleware.js'));
+  const marked = await onRequest({ next: async () => new Response('<p>page</p>', { headers: { 'Content-Type': 'text/html' } }), env: { CF_PAGES_COMMIT_SHA: 'abc1234def' } });
+  assert.equal(marked.headers.get('X-Build'), 'abc1234def');
+  assert.equal(marked.headers.get('Content-Type'), 'text/html');
+  assert.equal(await marked.text(), '<p>page</p>');
+  assert.equal((await onRequest({ next: async () => new Response('x'), env: {} })).headers.get('X-Build'), null, 'no commit, no header');
+  assert.deepEqual(JSON.parse(read('site/_routes.json')), { version: 1, include: ['/', '/en', '/en/*'], exclude: [] });
+
   console.log('Self-test completed successfully');
 })().catch(err => {
   console.error(err);
