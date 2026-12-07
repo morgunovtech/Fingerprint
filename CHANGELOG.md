@@ -2,6 +2,14 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 3.3.11 — 2026-12-07
+
+The page says which commit it was deployed from, and CI holds the release number in one place. Nothing changes for a visitor.
+
+- **`X-Build` header on `/` and `/en/`:** the deployed commit (`CF_PAGES_COMMIT_SHA`), sent by a new Pages Function middleware (`functions/_middleware.js`), the same proof the site gives. Until now only the footer version and the «Cloudflare Pages» check on GitHub showed what was live. `site/_routes.json` runs Functions on the two pages only, so scripts, styles and images still never wake a Function.
+- **One version, checked by CI:** `selftest.js` now fails when `APP_VERSION`, the Worker's `VERSION`, `worker/package.json` and the top entry of this file disagree. The README said it did; until now it checked only the footer and the `?v=` addresses against `APP_VERSION`.
+- The Worker's code is unchanged; its `VERSION` follows the release, so `/api/health` says 3.3.10 until the next hand deploy of the Worker.
+
 ## 3.3.10 — 2026-12-07
 
 The Worker keeps its own log lines in Workers Logs, and they say nothing about the visitor. Both parts move to today's Workers runtime. What the page checks and sends, and what the Worker answers, do not change.
