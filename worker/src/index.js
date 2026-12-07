@@ -19,10 +19,11 @@
 
 import { collectFingerprint, cleanTarget, isScannableHost } from './collector.js';
 import { buildWhoami, whoamiText } from './whoami.js';
+import { failure } from './log.js';
 
 // One version for the release: the same number as APP_VERSION in site/src/config.js,
 // worker/package.json and the top entry of CHANGELOG.md.
-const VERSION = '3.3.9';
+const VERSION = '3.3.10';
 // The longest ?target= the scan reads: room for a pasted address with its path and query.
 const MAX_TARGET_LENGTH = 2048;
 
@@ -54,7 +55,7 @@ async function trackVisitStats(whoami, env) {
     bump(stats.tls_versions, whoami.network?.tlsVersion);
     await env.CACHE.put('stats', JSON.stringify(stats));
   } catch (e) {
-    console.warn('stats tracking error:', e.message);
+    console.warn('stats tracking error:', failure(e));
   }
 }
 
@@ -192,7 +193,7 @@ const api = {
       try {
         return jsonResponse(await collectFingerprint(target, env), 200, request, env);
       } catch (e) {
-        console.error('scan error:', e);
+        console.error('scan error:', failure(e));
         return jsonResponse({ error: 'Internal error during scan', detail: e.message }, 500, request, env);
       }
     }

@@ -2,6 +2,7 @@
  * SSL certificate info via crt.sh (certificate transparency logs).
  * Note: Workers can't do raw TLS handshakes, so we use crt.sh + fetch headers.
  */
+import { failure } from '../log.js';
 
 export async function fetchSsl(domain) {
   // Get cert info from crt.sh
@@ -38,7 +39,7 @@ export async function fetchSsl(domain) {
       protocol: null, // Can't detect via crt.sh
     };
   } catch (e) {
-    console.warn('ssl.crtsh_failed:', e.message);
+    console.warn('ssl.crtsh_failed:', failure(e));
     return null;
   }
 }

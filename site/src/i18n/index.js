@@ -1,6 +1,6 @@
-import ru from './ru.js?v=3.3.9';
-import en from './en.js?v=3.3.9';
-import uz from './uz.js?v=3.3.9';
+import ru from './ru.js?v=3.3.10';
+import en from './en.js?v=3.3.10';
+import uz from './uz.js?v=3.3.10';
 
 export const I18N = { ru, en, uz };
 

@@ -2,6 +2,7 @@
  * IP geolocation via ipquery.io (primary) + ipinfo.io (fallback), both over HTTPS
  * and without an API key, so the visitor's IP never travels unencrypted.
  */
+import { failure } from '../log.js';
 
 function classifyConnection(risk) {
   if (risk.is_vpn || risk.is_proxy || risk.is_tor) return 'vpn';
@@ -33,7 +34,7 @@ export async function fetchGeolocation(ip) {
       connection_type: data.risk ? classifyConnection(data.risk) : null,
     };
   } catch (e) {
-    console.warn('geolocation.ipquery_failed:', e.message);
+    console.warn('geolocation.ipquery_failed:', failure(e));
   }
 
   // Fallback: ipinfo.io (no connection type)
@@ -60,7 +61,7 @@ export async function fetchGeolocation(ip) {
       connection_type: null,
     };
   } catch (e) {
-    console.warn('geolocation.ipinfo_failed:', e.message);
+    console.warn('geolocation.ipinfo_failed:', failure(e));
   }
 
   return null;
