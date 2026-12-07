@@ -22,17 +22,17 @@ jobs:
           node-version: lts/*
           cache: npm
           cache-dependency-path: worker/package-lock.json
-      # Imports the page's modules (site/src/*.js) and the Worker's into Node with stub browser APIs.
-      # c8 records the coverage V8 collects while the self-test runs and writes coverage/lcov.info
-      # for SonarCloud; the test itself is unchanged.
-      - run: npx --yes c8@12.0.0 --reporter=lcov --reporter=text-summary node selftest.js
-      - name: SonarCloud scan
-        if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
-      # wrangler runs without its dependencies' install scripts (esbuild and workerd ship
+      # wrangler and c8 run without their dependencies' install scripts (esbuild and workerd ship
       # their binaries as optional packages), so none of them gets to run code here.
       - run: npm ci --ignore-scripts
         working-directory: worker
+      # Imports the page's modules (site/src/*.js) and the Worker's into Node with stub browser APIs.
+      # c8 (a development dependency of worker/) records the coverage V8 collects while the
+      # self-test runs and writes coverage/lcov.info for SonarCloud; the test itself is unchanged.
+      - run: worker/node_modules/.bin/c8 --reporter=lcov --reporter=text-summary node selftest.js
+      - name: SonarCloud scan
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
       # Bundles the Worker exactly as `wrangler deploy` would, without uploading.
       - run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dist"
         working-directory: worker
