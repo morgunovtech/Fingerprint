@@ -9,19 +9,30 @@ jobs:
   check:
     name: selftest · worker
     runs-on: ubuntu-latest
+    # Dependabot and fork PRs get no secrets: the SonarCloud step is skipped there instead of failing.
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # SonarCloud needs the history to tell new code from old and to blame lines.
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: lts/*
           cache: npm
           cache-dependency-path: worker/package-lock.json
-      # Imports the page's modules (site/src/*.js) and the Worker's into Node with stub browser APIs.
-      - run: node selftest.js
-      # wrangler runs without its dependencies' install scripts (esbuild and workerd ship
+      # wrangler and c8 run without their dependencies' install scripts (esbuild and workerd ship
       # their binaries as optional packages), so none of them gets to run code here.
       - run: npm ci --ignore-scripts
         working-directory: worker
+      # Imports the page's modules (site/src/*.js) and the Worker's into Node with stub browser APIs.
+      # c8 (a development dependency of worker/) records the coverage V8 collects while the
+      # self-test runs and writes coverage/lcov.info for SonarCloud; the test itself is unchanged.
+      - run: worker/node_modules/.bin/c8 --reporter=lcov --reporter=text-summary node selftest.js
+      - name: SonarCloud scan
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
       # Bundles the Worker exactly as `wrangler deploy` would, without uploading.
       - run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dist"
         working-directory: worker
