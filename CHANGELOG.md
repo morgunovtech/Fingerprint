@@ -2,6 +2,16 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 3.3.10 — 2026-12-07
+
+The Worker keeps its own log lines in Workers Logs, and they say nothing about the visitor. Both parts move to today's Workers runtime. What the page checks and sends, and what the Worker answers, do not change.
+
+- **Workers Logs.** `worker/wrangler.toml` turns on `[observability]` with `head_sampling_rate = 0.1`: what the Worker prints for one request in ten is kept, so a failing upstream (ipquery.io, crt.sh, Google DNS) can be read back later without `wrangler tail`. Cloudflare's invocation logs — a line per request with its URL, headers and location; for the page's own `/api/scan` the URL carries the visitor's IP — are off (`[observability.logs] invocation_logs = false`).
+- **No visitor data in a log line.** Until now a cache hit printed the scanned target — for the page's check, the visitor's IP — and a failure printed the error's message, which can quote the address it fetched (`api.ipquery.io/<IP>`) or a piece of the answer. A line now says which step, the time and the error's name or upstream status (`TypeError`, `HTTP 429`), through `failure()` in the new `worker/src/log.js`. No line prints an IP, a user agent, a target, a header or a body. The READMEs say so under privacy.
+- **Compatibility date 2026-11-01** for the Worker (it was 2024-12-01) and the Pages site (2024-11-01). The flags that switch on between those dates were read against the code: the Worker sets no `cf` cache options, no `cache` option and no `Authorization` header on its `fetch` calls, sends no iterable bodies, uses no `node:` modules, `process`, WebSockets or `URLPattern`, and its one stream (the speed-test body) is a plain `ReadableStream`; `nodejs_compat`, on by default from 2026-08-04, adds nothing to the bundle. The Pages site has one Function (`/en/`): it reads two of the site's own files through `env.ASSETS` and rewrites the HTML as text, which none of the flags touches.
+- `selftest.js`: Workers Logs on at one in ten with invocation logs off, no `console` line in `worker/src` that names a target, an IP, a request, headers, a body or an error's message, and what `failure()` keeps of an error.
+- Version 3.3.10 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=3.3.10`). The Worker has to be deployed again for its part to take effect.
+
 ## 3.3.9 — 2026-12-07
 
 The Worker's tooling no longer needs a pinned `ws`. What the page checks and sends, and what the Worker answers, do not change.

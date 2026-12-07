@@ -1,6 +1,7 @@
 /**
  * HTTP response headers collection via fetch.
  */
+import { failure } from '../log.js';
 
 const SECURITY_HEADERS = {
   'strict-transport-security': 'strict_transport_security',
@@ -31,7 +32,7 @@ export async function fetchHttpHeaders(domain) {
         security_headers: sec,
       };
     } catch (e) {
-      console.warn(`http_headers.${scheme}_failed:`, e.message);
+      console.warn(`http_headers.${scheme}_failed:`, failure(e));
       continue;
     }
   }

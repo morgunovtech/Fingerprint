@@ -2,4 +2,4 @@
 # Pages serves only site/, so the Worker source and selftest.js are not public.
 name = "fingerprint"
 pages_build_output_dir = "site"
-compatibility_date = "2024-11-01"
+compatibility_date = "2026-11-01"

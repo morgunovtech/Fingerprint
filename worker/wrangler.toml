@@ -1,6 +1,6 @@
 name = "fingerprint-api"
 main = "src/index.js"
-compatibility_date = "2024-12-01"
+compatibility_date = "2026-11-01"
 
 # The API answers on two hosts with the same /api/... paths:
 # - https://fprint.morgunov.tech/api/ — a route on the site's own host (zone morgunov.tech):
@@ -22,3 +22,16 @@ id = "8451daf9f5af49c9bbf730f95460697b"
 # 2.3.0 that are still open or cached; localhost:3000 is a local copy of the site.
 [vars]
 ALLOWED_ORIGINS = "https://fprint.morgunov.tech,http://localhost:3000"
+
+# Workers Logs keep what the Worker prints (console.*) for one in ten requests, so a failure of
+# an upstream (ipquery.io, crt.sh, Google DNS) can be read back later without `wrangler tail`.
+# The page promises visitors privacy, so the logs hold no visitor data: invocation logs (one
+# line per request with its URL, headers and Cloudflare's location data — for /api/scan the URL
+# carries the visitor's IP) are off, and the Worker's own lines print no IP, user agent, target,
+# header or body: failures name only the error (worker/src/log.js). selftest.js checks both.
+[observability]
+enabled = true
+head_sampling_rate = 0.1
+
+[observability.logs]
+invocation_logs = false

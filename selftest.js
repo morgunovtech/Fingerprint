@@ -648,6 +648,29 @@ const waitFor = async (cond, label) => {
     assert.ok(enIntroBlock.endsWith(I18N.en.introRichHtml), '/en/: the English intro is the visible one');
   }
 
+  /* ============ Worker logs ============ */
+  // Workers Logs keep what the Worker prints for one request in ten; invocation logs (URL,
+  // headers, location) stay off, and no console line prints visitor data or an error message.
+  {
+    const toml = read('worker/wrangler.toml');
+    const section = name => (toml.split(/^\[/m).find(part => part.startsWith(`${name}]`)) || '');
+    assert.match(section('observability'), /^enabled = true$/m, 'Workers Logs are on');
+    assert.match(section('observability'), /^head_sampling_rate = 0\.1$/m, 'one request in ten is logged');
+    assert.match(section('observability.logs'), /^invocation_logs = false$/m, 'invocation logs are off');
+    for (const dir of ['worker/src', 'worker/src/providers']) {
+      for (const file of fs.readdirSync(path.join(__dirname, dir)).filter(f => f.endsWith('.js'))) {
+        for (const line of read(`${dir}/${file}`).split('\n').filter(l => /console\.\w+\(/.test(l))) {
+          assert.ok(!/\b(target|ip|domain|request|headers|body|whoami|e\.message)\b|, e\)/.test(line), `${dir}/${file} logs visitor data or an error message: ${line.trim()}`);
+        }
+      }
+    }
+    const { failure } = await import(moduleUrl('./worker/src/log.js'));
+    assert.equal(failure(new Error('HTTP 429')), 'HTTP 429');
+    assert.equal(failure(new TypeError('Fetch API cannot load: https://api.ipquery.io/203.0.113.7')), 'TypeError');
+    assert.equal(failure(new SyntaxError('Unexpected token \'<\', "<html>203.0.113.7" is not valid JSON')), 'SyntaxError');
+    assert.equal(failure(undefined), 'Error');
+  }
+
   /* ============ Worker providers ============ */
   const realFetch = globalThis.fetch;
   const realWarn = console.warn;

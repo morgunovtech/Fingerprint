@@ -1,10 +1,10 @@
 // The "Share" and "Print / Save" buttons.
 
-import { CANONICAL_URL } from './config.js?v=3.3.9';
-import { copyText } from './dom.js?v=3.3.9';
-import { state } from './state.js?v=3.3.9';
-import { textsFor } from './i18n/index.js?v=3.3.9';
-import { IS_IOS, IS_ANDROID } from './signals.js?v=3.3.9';
+import { CANONICAL_URL } from './config.js?v=3.3.10';
+import { copyText } from './dom.js?v=3.3.10';
+import { state } from './state.js?v=3.3.10';
+import { textsFor } from './i18n/index.js?v=3.3.10';
+import { IS_IOS, IS_ANDROID } from './signals.js?v=3.3.10';
 
 // The page's own address without index.html or a trailing slash, for the share text.
 export function resolveShareUrl() {

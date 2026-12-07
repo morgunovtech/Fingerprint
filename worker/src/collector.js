@@ -8,6 +8,7 @@ import { fetchReputation } from './providers/reputation.js';
 import { fetchSsl } from './providers/ssl.js';
 import { fetchHttpHeaders } from './providers/headers.js';
 import { cacheGet, cacheSet } from './cache.js';
+import { failure } from './log.js';
 
 // Digits only from `from` to the end (true for an empty tail). A loop, not a regex: see cleanTarget.
 function isDigits(text, from) {
@@ -104,7 +105,7 @@ async function runProvider(name, fn) {
     console.log(`${name}: ${result ? 'OK' : 'null'} (${ms}ms)`);
     return { name, result, ok: result !== null };
   } catch (e) {
-    console.warn(`${name}: FAILED — ${e.message}`);
+    console.warn(`${name}: FAILED — ${failure(e)}`);
     return { name, result: null, ok: false };
   }
 }
@@ -119,7 +120,7 @@ export async function collectFingerprint(rawTarget, env) {
   const topCacheKey = `report:${target}`;
   const cached = await cacheGet(topCacheKey, env);
   if (cached) {
-    console.log(`report cache hit: ${target}`);
+    console.log('report cache hit');
     return { ...cached, _cached: true };
   }
 
