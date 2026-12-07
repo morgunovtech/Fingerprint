@@ -2,6 +2,13 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 3.3.9 — 2026-12-07
+
+The Worker's tooling no longer needs a pinned `ws`. What the page checks and sends, and what the Worker answers, do not change.
+
+- **No `ws` override.** Since 3.3.6 `worker/package.json` overrode `ws` with 8.23.0, because `miniflare` — the local runtime `wrangler` brings — pinned a version inside GHSA-37g9-w4hg-h9qr (8.0.0–8.22.2). `wrangler` 4.171.0 brings `miniflare` 5.20261201.0-beta, which pins `ws` 8.23.1, outside the range, so the override is gone and `npm audit` finds 0 vulnerabilities without it. `worker/package.json` asks for `wrangler` ^4.171.0 (it was ^4.170.0); the lockfile follows with `workerd` 1.20261201.1 and `@cloudflare/workers-utils` 0.61.0. It is a development dependency: the deployed Worker never contained `ws`.
+- Version 3.3.9 in the page, `CHANGELOG.md`, the Worker and the asset addresses (`?v=3.3.9`). The Worker's code did not change: its version string follows the release.
+
 ## 3.3.8 — 2026-12-04
 
 The page links today's `components.css` of the morgunov.tech design system. It looks the same; what it checks and what it sends do not change.

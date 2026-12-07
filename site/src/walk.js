@@ -1,13 +1,13 @@
 // The walk: six steps from opening the device to a loaded site, each on the visitor's real data,
 // then the sum of who learned what and the raw data for the curious.
 
-import { getEl, mkRow } from './dom.js?v=3.3.8';
-import { state, snapshot } from './state.js?v=3.3.8';
-import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=3.3.8';
-import { resolveCountryCode, getStatPercent } from './network.js?v=3.3.8';
-import { blockerDetected, trackerRows } from './trackers.js?v=3.3.8';
-import { LOCAL_TZ } from './signals.js?v=3.3.8';
-import { resolveShareUrl } from './share.js?v=3.3.8';
+import { getEl, mkRow } from './dom.js?v=3.3.9';
+import { state, snapshot } from './state.js?v=3.3.9';
+import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=3.3.9';
+import { resolveCountryCode, getStatPercent } from './network.js?v=3.3.9';
+import { blockerDetected, trackerRows } from './trackers.js?v=3.3.9';
+import { LOCAL_TZ } from './signals.js?v=3.3.9';
+import { resolveShareUrl } from './share.js?v=3.3.9';
 
 const browserGroup = detectBrowserGroup();
 // Which <details> the visitor opened, so a re-render keeps them open.
