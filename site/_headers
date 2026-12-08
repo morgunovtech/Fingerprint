@@ -21,7 +21,8 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 # The site lives at https://fprint.morgunov.tech. The technical Pages hosts
-# (fingerprint-66l.pages.dev and the per-deployment preview hosts) stay out of search results.
+# (fingerprint-66l.pages.dev and the per-deployment preview hosts) stay out of search results;
+# on fingerprint-66l.pages.dev the pages themselves redirect to the site (functions/_middleware.js).
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
 

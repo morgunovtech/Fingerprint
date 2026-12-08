@@ -1,8 +1,8 @@
 /**
  * Cloudflare Worker — Fingerprint API
  *
- * Served at https://fprint.morgunov.tech/api/ (a route on the site's own host) and at
- * https://fingerprint-api.xfxrrpkvr5.workers.dev; both answer the same paths.
+ * Served at https://fprint.morgunov.tech/api/, a route on the site's own host. The original
+ * workers.dev address is off since 4.0.0 (worker/wrangler.toml).
  *
  * Routes:
  *   GET  /api/scan?target=example.com   — report for a domain (DNS, certificates, security headers)
@@ -23,7 +23,7 @@ import { failure } from './log.js';
 
 // One version for the release: the same number as APP_VERSION in site/src/config.js,
 // worker/package.json and the top entry of CHANGELOG.md.
-const VERSION = '3.3.11';
+const VERSION = '4.0.0';
 // The longest ?target= the scan reads: room for a pasted address with its path and query.
 const MAX_TARGET_LENGTH = 2048;
 

@@ -2,13 +2,12 @@ name = "fingerprint-api"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
-# The API answers on two hosts with the same /api/... paths:
-# - https://fprint.morgunov.tech/api/ — a route on the site's own host (zone morgunov.tech):
-#   requests under /api/ go to the Worker instead of Pages, everything else stays Pages.
-# - https://fingerprint-api.xfxrrpkvr5.workers.dev — the original address, kept for
-#   everyone who already calls it. With routes set, wrangler turns workers.dev off
-#   unless workers_dev is true, so it is written out.
-workers_dev = true
+# The API answers on the site's own host only: https://fprint.morgunov.tech/api/ is a route on
+# the zone morgunov.tech, so requests under /api/ go to the Worker and everything else stays
+# Pages. The original address, fingerprint-api.xfxrrpkvr5.workers.dev, is off since 4.0.0: in
+# the week before, about 60 of 2,329 calls came through it, most of them the owner's own checks.
+# With routes set wrangler would turn it off anyway; it is written out so a deploy says so.
+workers_dev = false
 routes = [
   { pattern = "fprint.morgunov.tech/api/*", zone_name = "morgunov.tech" },
 ]
@@ -17,9 +16,9 @@ routes = [
 binding = "CACHE"
 id = "8451daf9f5af49c9bbf730f95460697b"
 
-# Calls from the page to fprint.morgunov.tech/api/ are same-origin and need no CORS. The
-# site's origin stays listed for calls to the workers.dev address from pages older than
-# 2.3.0 that are still open or cached; localhost:3000 is a local copy of the site.
+# Calls from the page to fprint.morgunov.tech/api/ are same-origin and need no CORS; the site's
+# origin stays listed so the Worker never refuses its own page. localhost:3000 is a local copy
+# of the site.
 [vars]
 ALLOWED_ORIGINS = "https://fprint.morgunov.tech,http://localhost:3000"
 

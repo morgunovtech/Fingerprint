@@ -21,7 +21,7 @@
 
 ## API
 
-Worker, который стоит за кнопкой на шаге 3, открыт по адресу **https://fprint.morgunov.tech/api/** — на собственном адресе сайта: без ключа и регистрации, 60 запросов в минуту на IP. Его исходный адрес `https://fingerprint-api.xfxrrpkvr5.workers.dev` отвечает по тем же путям и продолжает работать.
+Worker, который стоит за кнопкой на шаге 3, открыт по адресу **https://fprint.morgunov.tech/api/** — на собственном адресе сайта: без ключа и регистрации, 60 запросов в минуту на IP. Исходный адрес на workers.dev выключен с версии 4.0.0.
 
 ```sh
 # Что сервер видит о вас до запуска JavaScript, простым текстом
@@ -90,14 +90,14 @@ node selftest.js
 ## Деплой
 
 - **Сайт:** Cloudflare Pages деплоит `main` и раздаёт `site/` (`pages_build_output_dir` в корневом `wrangler.toml`), плюс функции из `functions/`: `/en/` и middleware с заголовком `X-Build`.
-- **Worker:** деплоится вручную: `cd worker && npm run deploy` (запускает `wrangler deploy`). В `worker/wrangler.toml` — привязка KV `CACHE`, `ALLOWED_ORIGINS` и два хоста, на которых отвечает Worker: его адрес на workers.dev и маршрут `fprint.morgunov.tech/api/*`, который отправляет `/api/` на собственном хосте сайта в Worker вместо Pages.
+- **Worker:** деплоится вручную: `cd worker && npm run deploy` (запускает `wrangler deploy`). В `worker/wrangler.toml` — привязка KV `CACHE`, `ALLOWED_ORIGINS`, маршрут `fprint.morgunov.tech/api/*`, который отправляет `/api/` на собственном хосте сайта в Worker вместо Pages, и `workers_dev = false`: Worker отвечает только на этом маршруте.
 
-Для своей копии: создайте пространство KV (`npx wrangler kv namespace create CACHE`), впишите его id в `worker/wrangler.toml`, укажите в `ALLOWED_ORIGINS` свой сайт, замените маршрут на свой в своей зоне или удалите его (тогда Worker отвечает только на workers.dev) и в `site/src/config.js` направьте `WORKER_API` на свой Worker. Секретов настраивать не нужно: ipquery.io, ipinfo.io, Google DNS и crt.sh работают без ключа.
+Для своей копии: создайте пространство KV (`npx wrangler kv namespace create CACHE`), впишите его id в `worker/wrangler.toml`, укажите в `ALLOWED_ORIGINS` свой сайт, замените маршрут на свой в своей зоне или удалите его и поставьте `workers_dev = true` (тогда Worker отвечает только на workers.dev) и в `site/src/config.js` направьте `WORKER_API` на свой Worker. Секретов настраивать не нужно: ipquery.io, ipinfo.io, Google DNS и crt.sh работают без ключа.
 
 ## Что проект создаёт снаружи
 
-- Проект Cloudflare Pages `fingerprint` (корневой `wrangler.toml`), который отдаёт `main` на своём домене fprint.morgunov.tech; его DNS-запись — в зоне morgunov.tech. https://fingerprint-66l.pages.dev — технический адрес проекта в Cloudflare: он продолжает работать, а `site/_headers` просит поисковики его не индексировать. Функция из `functions/en/` деплоится вместе с проектом. Снести: удалить проект и DNS-запись в панели Cloudflare.
-- Worker Cloudflare `fingerprint-api` (`worker/wrangler.toml`) на маршруте `fprint.morgunov.tech/api/*` и на https://fingerprint-api.xfxrrpkvr5.workers.dev, с пространством KV `fingerprint-api-CACHE`, привязанным как `CACHE` (его id — в `worker/wrangler.toml`). Снести: `cd worker && npx wrangler delete` удаляет Worker вместе с маршрутом; затем удалить пространство KV (`npx wrangler kv namespace delete --namespace-id <id>` или панель).
+- Проект Cloudflare Pages `fingerprint` (корневой `wrangler.toml`), который отдаёт `main` на своём домене fprint.morgunov.tech; его DNS-запись — в зоне morgunov.tech. https://fingerprint-66l.pages.dev — технический адрес проекта в Cloudflare: его страницы перенаправляют (301) на fprint.morgunov.tech (`functions/_middleware.js`), а остальное `site/_headers` просит поисковики не индексировать. Функция из `functions/en/` деплоится вместе с проектом. Снести: удалить проект и DNS-запись в панели Cloudflare.
+- Worker Cloudflare `fingerprint-api` (`worker/wrangler.toml`) на маршруте `fprint.morgunov.tech/api/*` (адрес на workers.dev выключен), с пространством KV `fingerprint-api-CACHE`, привязанным как `CACHE` (его id — в `worker/wrangler.toml`). Снести: `cd worker && npx wrangler delete` удаляет Worker вместе с маршрутом; затем удалить пространство KV (`npx wrangler kv namespace delete --namespace-id <id>` или панель).
 - Поисковые консоли: Яндекс Вебмастер (мета `yandex-verification` в `site/index.html`), Google Search Console (ресурс с префиксом адреса, подтверждён через доменный ресурс morgunov.tech; тега в репозитории нет) и Bing Webmaster Tools (сайт импортирован из Search Console). Удаляются там же.
 - Мониторинг: за fprint.morgunov.tech следит TofsDevOps — собственный бот владельца. Настраивается в боте, не в этом репозитории. Снести: удалить сайт там.
 - SonarQube Cloud: приложение GitHub на этом репозитории и проект `morgunovtech_Fingerprint` (анализ из CI: настройки в `sonar-project.properties`, токен SonarQube Cloud — в секрете Actions `SONAR_TOKEN`; Automatic Analysis выключен). Снести: удалить проект на sonarcloud.io, отозвать токен (sonarcloud.io → My Account → Security), удалить секрет (`gh secret delete SONAR_TOKEN -R morgunovtech/Fingerprint`) и убрать репозиторий из установки приложения.

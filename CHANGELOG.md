@@ -2,6 +2,15 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.0.0 — 2026-12-08
+
+The API answers on the site's own host only, and the project's technical Pages address sends its pages to the site. The page itself, what it checks and what it sends do not change. The major number moves because an address that callers could use is gone.
+
+- **workers.dev is off.** `worker/wrangler.toml` sets `workers_dev = false`, so `https://fingerprint-api.xfxrrpkvr5.workers.dev` stops answering after the next hand deploy of the Worker. The API stays at https://fprint.morgunov.tech/api/ with the same paths. The page has called only that address since 2.3.0; in the week before this release about 60 of the Worker's 2,329 calls came through workers.dev, most of them the owner's own checks. The READMEs, `llms.txt` and the Worker's header comment no longer name the old address.
+- **fingerprint-66l.pages.dev redirects.** `functions/_middleware.js` answers a GET or HEAD for `/` or `/en/` on the project's own `pages.dev` host with a 301 to the same path on fprint.morgunov.tech, as s.morgunov.tech does for its own technical host: noindex alone drops a URL from an index only when a crawler comes back. Preview hosts (`<hash>.fingerprint-66l.pages.dev`) stay reachable for checking a branch, and static files there keep the noindex of `site/_headers`.
+- `selftest.js`: the redirect and its limits (previews, the site's own host, methods other than GET and HEAD), the middleware redirecting before it serves the page, and `workers_dev = false`.
+- Version 4.0.0 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.0.0`). The redirect goes live with the Pages deploy of `main`; workers.dev goes off with `cd worker && npm run deploy`.
+
 ## 3.3.11 — 2026-12-07
 
 The page says which commit it was deployed from, and CI holds the release number in one place. Nothing changes for a visitor.
