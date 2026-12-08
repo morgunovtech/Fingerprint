@@ -21,7 +21,7 @@ Three tiers of honesty run through every step: rows under "Measured right now" a
 
 ## API
 
-The Worker behind the button at step 3 is public at **https://fprint.morgunov.tech/api/**, on the site's own host: no key, no sign-up, 60 requests per minute per IP. Its original address, `https://fingerprint-api.xfxrrpkvr5.workers.dev`, answers the same paths and keeps working.
+The Worker behind the button at step 3 is public at **https://fprint.morgunov.tech/api/**, on the site's own host: no key, no sign-up, 60 requests per minute per IP. Its original address on workers.dev is off since 4.0.0.
 
 ```sh
 # What a server sees about you before any JavaScript runs, as plain text
@@ -90,14 +90,14 @@ The page talks to the deployed Worker at https://fprint.morgunov.tech (`WORKER_A
 ## Deploy
 
 - **Site:** Cloudflare Pages deploys `main` and serves `site/` (`pages_build_output_dir` in the root `wrangler.toml`), plus the Functions in `functions/`: `/en/` and the `X-Build` middleware.
-- **Worker:** deployed by hand with `cd worker && npm run deploy` (runs `wrangler deploy`). `worker/wrangler.toml` holds the `CACHE` KV binding, `ALLOWED_ORIGINS` and the two hosts the Worker answers on: its workers.dev address and the route `fprint.morgunov.tech/api/*`, which sends `/api/` on the site's own host to the Worker instead of Pages.
+- **Worker:** deployed by hand with `cd worker && npm run deploy` (runs `wrangler deploy`). `worker/wrangler.toml` holds the `CACHE` KV binding, `ALLOWED_ORIGINS`, the route `fprint.morgunov.tech/api/*`, which sends `/api/` on the site's own host to the Worker instead of Pages, and `workers_dev = false`: the Worker answers on that route only.
 
-For your own copy: create a KV namespace (`npx wrangler kv namespace create CACHE`), put its id in `worker/wrangler.toml`, set `ALLOWED_ORIGINS` to your site, replace the route with one on your own zone or delete it (the Worker then answers on workers.dev only), and in `site/src/config.js` point `WORKER_API` at your Worker. There are no secrets to configure: ipquery.io, ipinfo.io, Google DNS and crt.sh are used without a key.
+For your own copy: create a KV namespace (`npx wrangler kv namespace create CACHE`), put its id in `worker/wrangler.toml`, set `ALLOWED_ORIGINS` to your site, replace the route with one on your own zone, or delete it and set `workers_dev = true` (the Worker then answers on workers.dev only), and in `site/src/config.js` point `WORKER_API` at your Worker. There are no secrets to configure: ipquery.io, ipinfo.io, Google DNS and crt.sh are used without a key.
 
 ## What it creates outside the repo
 
-- A Cloudflare Pages project `fingerprint` (the root `wrangler.toml`), serving `main` on the custom domain fprint.morgunov.tech; its DNS record is in the morgunov.tech zone. https://fingerprint-66l.pages.dev is the project's technical Cloudflare host: it keeps working, and `site/_headers` tells search engines not to index it. The Function in `functions/en/` deploys with the project. Teardown: delete the project and the DNS record in the Cloudflare dashboard.
-- A Cloudflare Worker `fingerprint-api` (`worker/wrangler.toml`) on the route `fprint.morgunov.tech/api/*` and on https://fingerprint-api.xfxrrpkvr5.workers.dev, with the KV namespace `fingerprint-api-CACHE` bound as `CACHE` (its id is in `worker/wrangler.toml`). Teardown: `cd worker && npx wrangler delete` removes the Worker and its route; then delete the KV namespace (`npx wrangler kv namespace delete --namespace-id <id>`, or the dashboard).
+- A Cloudflare Pages project `fingerprint` (the root `wrangler.toml`), serving `main` on the custom domain fprint.morgunov.tech; its DNS record is in the morgunov.tech zone. https://fingerprint-66l.pages.dev is the project's technical Cloudflare host: its pages redirect (301) to fprint.morgunov.tech (`functions/_middleware.js`), and `site/_headers` tells search engines not to index the rest. The Function in `functions/en/` deploys with the project. Teardown: delete the project and the DNS record in the Cloudflare dashboard.
+- A Cloudflare Worker `fingerprint-api` (`worker/wrangler.toml`) on the route `fprint.morgunov.tech/api/*` (its workers.dev address is off), with the KV namespace `fingerprint-api-CACHE` bound as `CACHE` (its id is in `worker/wrangler.toml`). Teardown: `cd worker && npx wrangler delete` removes the Worker and its route; then delete the KV namespace (`npx wrangler kv namespace delete --namespace-id <id>`, or the dashboard).
 - Search consoles: Yandex Webmaster (the `yandex-verification` meta in `site/index.html`), Google Search Console (a URL-prefix property, verified through the morgunov.tech domain property; no tag in the repo) and Bing Webmaster Tools (the site imported from Search Console). Remove the properties there.
 - Monitoring: TofsDevOps, the owner's own bot, watches fprint.morgunov.tech. It is configured in the bot, not in this repository. Teardown: remove the site there.
 - SonarQube Cloud: the GitHub App on this repository and the project `morgunovtech_Fingerprint` (analysed from CI: settings in `sonar-project.properties`, a SonarQube Cloud token in the Actions secret `SONAR_TOKEN`; Automatic Analysis is off). Teardown: delete the project on sonarcloud.io, revoke the token (sonarcloud.io → My Account → Security), delete the secret (`gh secret delete SONAR_TOKEN -R morgunovtech/Fingerprint`) and remove the repository from the app's installation.

@@ -1,7 +1,7 @@
 // Constants shared by the page modules. One version number names a release: the same string
 // lives in worker/src/index.js (VERSION), worker/package.json, the top entry of CHANGELOG.md and
 // the build mark in the footer of index.html and 404.html (a link to CHANGELOG.md on GitHub).
-export const APP_VERSION = '3.3.11';
+export const APP_VERSION = '4.0.0';
 
 export const PERSONAL_URL = 'https://s.morgunov.tech';
 export const CANONICAL_URL = 'https://fprint.morgunov.tech';

@@ -1229,6 +1229,20 @@ const waitFor = async (cond, label) => {
   assert.equal(marked.headers.get('Content-Type'), 'text/html');
   assert.equal(await marked.text(), '<p>page</p>');
   assert.equal((await onRequest({ next: async () => new Response('x'), env: {} })).headers.get('X-Build'), null, 'no commit, no header');
+
+  // The project's technical Pages host sends a page to the site; previews, the site itself and
+  // anything but GET/HEAD are served as they are. The Worker no longer answers on workers.dev.
+  const { technicalHostRedirect } = await import(moduleUrl('./functions/_middleware.js'));
+  const moved = technicalHostRedirect(new Request('https://fingerprint-66l.pages.dev/en/?a=1'));
+  assert.equal(moved.status, 301);
+  assert.equal(moved.headers.get('Location'), 'https://fprint.morgunov.tech/en/?a=1');
+  assert.equal(moved.headers.get('X-Robots-Tag'), 'noindex');
+  assert.equal(technicalHostRedirect(new Request('https://abc123.fingerprint-66l.pages.dev/')), null, 'previews stay');
+  assert.equal(technicalHostRedirect(new Request('https://fprint.morgunov.tech/')), null, 'the site stays');
+  assert.equal(technicalHostRedirect(new Request('https://fingerprint-66l.pages.dev/', { method: 'POST' })), null, 'only GET and HEAD move');
+  const viaMiddleware = await onRequest({ request: new Request('https://fingerprint-66l.pages.dev/'), next: async () => new Response('x'), env: { CF_PAGES_COMMIT_SHA: 'abc' } });
+  assert.equal(viaMiddleware.status, 301, 'the middleware redirects before serving the page');
+  assert.match(read('worker/wrangler.toml'), /^workers_dev = false$/m, 'workers.dev stays off');
   assert.deepEqual(JSON.parse(read('site/_routes.json')), { version: 1, include: ['/', '/en', '/en/*'], exclude: [] });
 
   console.log('Self-test completed successfully');
