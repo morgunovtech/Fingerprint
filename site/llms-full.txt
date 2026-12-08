@@ -1,0 +1,230 @@
+# Fingerprint — Who Learns What About You While You Open a Website
+
+> An educational page about online privacy for people who are not technical: six steps from opening a laptop to a loaded website, and at each step, on the visitor's real data, who learns what about them and what to do about it. Everything is computed in the browser and never uploaded; only the button at step 3 sends one request to the site's own Cloudflare Worker.
+
+## What It Does
+
+The page is one walk of six steps: you opened your laptop (or unlocked your phone), the operating system started, you went online, you opened the browser, you typed the site's address, the site loaded. Each step shows what was measured right now from the visitor's browser, who learns it (named from the data: the makers of the system and the browser, the provider, Cloudflare, the site owner), how it works, why it matters and one thing to do, specific to the visitor's system and browser. Then the sum: who learned what, a checklist, a share text built from the data. At the bottom, the raw data for the curious.
+
+## Key Features
+
+- **Real data, three tiers of honesty**: rows measured right now in the browser; rows that appear after the check at step 3 (IP, provider, where the IP places you, connection type, VPN signs, TLS version, HTTP protocol, what the server got before any script); and plain explanations of what a web page cannot see (the OS maker's telemetry at boot, the DNS server's log).
+- **Named parties**: Apple, Microsoft or Google for the system; Google, Apple, Mozilla, Brave, Yandex, Microsoft, Opera, Samsung, Vivaldi or The Browser Company for the browser; the provider by name after the check; the DNS server; Cloudflare; the site owner; ad networks (none on this page, 10 to 30 on a typical site).
+- **One action per step**, for macOS, iOS, Windows, Android, ChromeOS and Linux, and for Chrome, Firefox, Brave and Safari.
+- **Bait check for ad blockers**: three hidden elements with the class names blockers hide, plus the Do Not Track and Global Privacy Control signals; nothing is loaded from anywhere.
+- **WebRTC probe** without a STUN server: it sends nothing and reports whether a real address shows in the ICE candidates.
+- Russian, English and Uzbek; light, dark and high-contrast themes; share and print.
+
+## Privacy
+
+- **Computed in the browser**: every row of the walk, the device and OS guesses, the bait check and the WebRTC probe. The page does not upload them, and no third party sees them.
+- **On page load** the page only reads aggregate stats from the site's Cloudflare Worker, which sees the IP and request headers, as any server does.
+- **The button at step 3** (on click only) sends the IP to the Worker's `/api/whoami` (returned, not stored) and `/api/scan`, which asks ipquery.io (ipinfo.io as fallback) for location, ISP and connection type and Google DNS for the reverse record and the blocklists. The scan report is cached for one hour under the IP. There is no WHOIS lookup. Only if the Worker is down does the browser ask public IP services directly (ipapi.co and freeipapi.com, then ipify.org and myip.com).
+- **Anonymous stats**: each check adds one to aggregate counters (browser and version, OS, country, TLS version) — no IP, no ID, no timestamps; anyone can read them at `/api/stats`.
+- **Stylesheets and fonts** (the morgunov.tech design system, IBM Plex) load from s.morgunov.tech, the author's own site, which sets no cookies and runs no analytics; those requests carry nothing about the fingerprint.
+
+## API
+
+The Worker answers on the site's own host under `/api/` (for example https://fprint.morgunov.tech/api/check ) with `/api/check` (plain text for `curl`: what a server sees about you), `/api/whoami`, `/api/scan?target=<IP or domain>` (DNS records, certificates from CT logs and security headers for a domain), `/api/stats`, `/api/health`, `/api/speedtest/*`. Rate limit: 60 requests a minute per IP.
+
+## Languages
+
+Russian, English and Uzbek. The page follows the browser language; https://fprint.morgunov.tech/en/ opens it in English.
+
+## Links
+
+- [Fingerprint](https://fprint.morgunov.tech/): the page
+- [Fingerprint in English](https://fprint.morgunov.tech/en/): the same page, English from the start
+- [Full text](https://fprint.morgunov.tech/llms-full.txt): this file plus the page's own words for the six steps (how it works, why it matters, what to do on each system and browser), in English and Russian
+- [Source code](https://github.com/morgunovtech/Fingerprint): the GitHub repository, MIT license
+- [Author](https://s.morgunov.tech/): Semyon Morgunov, who built it
+
+## The six steps in full (English)
+
+The page’s own text for each step, as a visitor reads it after the measurements.
+
+Between opening your laptop and a loaded web page, several companies learn something about you. This page walks through it step by step, on your real data: everything below is what your browser just handed to this site. Nothing is sent anywhere except one request you trigger yourself at step 3.
+
+**How this page handles your data**
+
+Everything is computed in your browser and never uploaded; no third party sees it. The service is free, with no ads and no sign-up. What does go out:
+
+- On page load: a request for aggregate statistics to our server on Cloudflare. Like any server, it sees your IP address and browser.
+- On the button at step 3: requests to our server. It shows your IP, provider and headers, and checks the IP through ipquery.io (ipinfo.io as fallback) and Google DNS. The report is kept under your IP for an hour; the anonymous statistics (browser, OS, country) do not include the IP. If our server is down, the browser asks public IP services directly (ipapi.co, freeipapi.com, ipify.org, myip.com).
+- The fonts and stylesheets of the morgunov.tech design system come from s.morgunov.tech, the author's own site: like any server it sees your IP address and browser, but it sets no cookies and runs no analytics. Those requests carry nothing about your fingerprint.
+
+### Step 1. You opened your laptop / You unlocked your phone / You picked up your tablet / You switched on your computer
+
+Before any internet, the device is already described: model, screen, memory, time zone, languages
+
+**How it works.** A site needs no permission to read the screen size, the number of cores, the memory or the time zone: the browser hands them to any script. Each is a detail; together they are a recognisable device passport.
+
+**Why it matters.** The device passport gives away the class and price of your hardware. Shops and booking sites can show owners of expensive devices higher prices. The time zone and languages hint at where you live, even without an IP address.
+
+**What to do:**
+
+This is ordinary data, and hiding it breaks websites. The one thing to remember: it goes to every site, unasked. Protection starts at step 4.
+
+### Step 2. The operating system started
+
+**How it works.** The system checks for updates, syncs the clock, verifies the signatures of programs it launches (Apple), sends diagnostics (Microsoft, Google). The maker learns that the device is on, roughly where it is (from the Wi-Fi networks it sees) and its serial number.
+
+**Why it matters.** Not tracking in the everyday sense, but the maker holds an exact log of when and where the device went online. It is handed over on legal request and leaks in breaches.
+
+**What to do:**
+
+- macOS: System Settings → Privacy & Security → Analytics & Improvements: untick “Share Mac Analytics”.
+- iOS: Settings → Privacy & Security → Analytics & Improvements: switch everything off.
+- Windows: Settings → Privacy → Diagnostics & feedback: keep only the required data.
+- Android: Settings → Google → All services → Usage & diagnostics: switch off.
+- ChromeOS: Settings → Privacy and security: turn off sending usage data.
+- Linux: Usually nothing to switch off: most distributions send no telemetry.
+- Other systems: Find “Diagnostics” or “Analytics” in the system settings and turn off data sharing.
+
+### Step 3. You joined a Wi-Fi network / You went online through your mobile carrier / You connected to the internet
+
+The provider learns you are online and sees the address of every site you visit
+
+See what the provider sees: One request to our server on Cloudflare. Like any site, it sees your IP address and browser headers, asks ipquery.io and Google DNS who the address belongs to, and returns the answer to you. The report is kept under your IP for an hour; the anonymous statistics do not include the IP.
+
+**How it works.** The provider assigns your IP address and carries all your traffic. It cannot read encrypted pages, but it sees the names of sites: in DNS lookups and at the start of every connection (the SNI field). The owner of the Wi-Fi router sees the same.
+
+**Why it matters.** The log of addresses is kept for months or years: in many countries the law obliges the provider to. Sites use the IP to tell your country and city, change prices and availability, and anti-fraud systems link your actions across sites.
+
+**What to do:**
+
+A VPN with an audited no-logs policy (Mullvad, ProtonVPN) hides site names from the provider, but moves the same trust to the VPN service. If a VPN is already on, pick a server in the country of your time zone: the mismatch gives the VPN away to sites.
+
+### Step 4. You opened the browser
+
+The browser adds its own traits and settings to the device passport
+
+**How it works.** The maker of the browser sees more than any site: your history, if sync is on, and every address checked against Safe Browsing. Extensions see the content of the pages they have access to. Sites see the version, the settings and the permissions you granted.
+
+**Why it matters.** A granted camera, microphone or location permission is used without asking again. A rare browser, an unusual set of extensions or Do Not Track switched on make you stand out by themselves: few people are set up that way.
+
+**What to do:**
+
+- Chrome: chrome://settings/content: revoke camera, microphone and location from sites that do not need them. Install uBlock Origin Lite from the Chrome Web Store.
+- Firefox: Settings → Privacy & Security → Enhanced Tracking Protection: Strict. Install uBlock Origin. Turn on Global Privacy Control: about:config → privacy.globalprivacycontrol.enabled → true.
+- Brave: Shields are already on. Check Settings → Shields → Block fingerprinting: Strict. Revoke spare permissions in brave://settings/content.
+- Safari: Settings → Privacy → “Prevent cross-site tracking”. Install AdGuard for Safari from the App Store. Site permissions are under Settings → Websites.
+
+### Step 5. You typed the site’s address
+
+Before the page opens, the site’s name goes to DNS and the browser introduces itself to the server
+
+**How it works.** First the browser asks a DNS server for the site’s IP. By default that is the provider’s server, and it records every name. Then the browser opens an encrypted connection: the content is encrypted, but the site’s name in the first packet is open (SNI), and the connection parameters, the encryption version and cipher set, are one more trait of the browser.
+
+**Why it matters.** A DNS log is a map of interests. youtube.com, webmd.com, a job board, a flat-rental site in one evening tell a story without a single page being read. In some countries DNS logs are used for blocking.
+
+**What to do:**
+
+Turn on DNS over HTTPS: Chrome → Settings → Privacy → Use secure DNS; Firefox → Settings → Privacy → DNS over HTTPS; Android → Settings → Network → Private DNS; iOS through a DoH profile. The provider stops seeing DNS lookups. It still sees the site name in SNI: only a VPN closes that.
+
+### Step 6. The site loaded
+
+The server got the request, the page ran its scripts: everything from steps 1–5 is now with the site
+
+Ad-blocker check: Three bait elements on this page with the class names blockers hide, plus two browser signals. Nothing is loaded from anywhere.
+
+**How it works.** Before any script, the server gets the User-Agent, the languages and the order of headers. Then scripts draw an invisible image and play a silent sound: the result depends on the graphics card and drivers, the same for you every time and different for others. That is how a site recognises you without cookies and after a cleared history.
+
+**Why it matters.** The same fingerprint on thousands of sites sharing one ad network adds up to a profile: interests, purchases, routes, health. Profiles are sold to data brokers, they leak, and they cannot be deleted.
+
+**What to do:**
+
+- Chrome: uBlock Origin Lite blocks the trackers. Chrome does not protect against fingerprinting: keep a second browser, Brave or Firefox, for sensitive tasks.
+- Firefox: uBlock Origin plus about:config → privacy.resistFingerprinting → true: Firefox will give every site the same picture.
+- Brave: Shields → Block fingerprinting: Strict. Brave adds noise to Canvas and audio, so the fingerprint changes from site to site.
+- Safari: Safari partly protects against fingerprinting by itself. Add AdGuard for Safari against the trackers.
+
+## Шесть шагов целиком (по-русски)
+
+Текст страницы для каждого шага — то, что посетитель читает рядом со своими данными.
+
+### Шаг 1. Вы открыли ноутбук / Вы разблокировали телефон / Вы взяли планшет / Вы включили компьютер
+
+Ещё до интернета устройство описано: модель, экран, память, часовой пояс, языки
+
+**Как это устроено.** Сайту не нужно разрешение, чтобы прочитать размер экрана, число ядер, объём памяти или часовой пояс: браузер отдаёт это любому скрипту. По отдельности это мелочи, вместе — узнаваемый паспорт устройства.
+
+**Чем это опасно.** Паспорт устройства выдаёт класс и цену техники. Магазины и сервисы бронирования умеют показывать владельцам дорогих устройств цены выше. Часовой пояс и языки подсказывают, где вы живёте, даже без IP-адреса.
+
+**Что сделать:**
+
+Это обычные данные, и спрятать их без поломки сайтов нельзя. Важно помнить одно: они уходят каждому сайту без спроса. Защита начинается на шаге 4.
+
+### Шаг 2. Запустилась операционная система
+
+**Как это устроено.** Система проверяет обновления, сверяет время, у Apple — проверяет подписи запускаемых программ, у Microsoft и Google — отправляет диагностику. Производитель узнаёт, что устройство включено, где примерно находится (по видимым Wi-Fi-сетям) и какой у него серийный номер.
+
+**Чем это опасно.** Это не слежка в бытовом смысле, но у производителя есть точный журнал: когда и где устройство выходило в сеть. Его выдают по запросу властей, и он утекает при взломах.
+
+**Что сделать:**
+
+- macOS: Системные настройки → Конфиденциальность и безопасность → Аналитика и улучшения: снимите «Отправлять Apple».
+- iOS: Настройки → Конфиденциальность и безопасность → Аналитика и улучшения: выключите всё.
+- Windows: Параметры → Конфиденциальность → Диагностика и отзывы: оставьте только обязательные данные.
+- Android: Настройки → Google → Все сервисы → Использование и диагностика: выключите.
+- ChromeOS: Настройки → Конфиденциальность и безопасность: отключите отправку данных об использовании.
+- Linux: Обычно нечего выключать: большинство дистрибутивов не отправляют телеметрию.
+- Другие системы: Найдите в настройках системы раздел «Диагностика» или «Аналитика» и отключите отправку данных.
+
+### Шаг 3. Вы подключились к Wi-Fi / Вы вышли в сеть через мобильного оператора / Вы подключились к интернету
+
+Провайдер узнаёт, что вы в сети, и видит адреса всех сайтов, куда вы ходите
+
+Узнать, что видит провайдер: Один запрос к нашему серверу на Cloudflare. Он увидит ваш IP-адрес и заголовки браузера, как любой сайт, спросит у ipquery.io и Google DNS, кому принадлежит адрес, и вернёт ответ вам. Отчёт по IP хранится у нас час; в анонимную статистику IP не попадает.
+
+**Как это устроено.** Провайдер выдаёт вам IP-адрес и пропускает через себя весь трафик. Содержимое защищённых страниц он не читает, но имена сайтов видит: в DNS-запросах и в начале каждого соединения (поле SNI). Владелец Wi-Fi-роутера видит то же самое.
+
+**Чем это опасно.** Журнал адресов хранится месяцами и годами: во многих странах провайдера обязывает закон. По IP сайты определяют страну и город, меняют цены и доступность контента, а антифрод-системы связывают ваши действия на разных сайтах.
+
+**Что сделать:**
+
+VPN с проверенной политикой без логов (Mullvad, ProtonVPN) скрывает адреса сайтов от провайдера, но переносит то же доверие на VPN-сервис. Если VPN уже включён, выбирайте сервер в стране вашего часового пояса: расхождение выдаёт VPN сайтам.
+
+### Шаг 4. Вы открыли браузер
+
+Браузер добавляет к паспорту устройства свои приметы и свои настройки
+
+**Как это устроено.** Производитель браузера видит больше любого сайта: историю, если включена синхронизация, и каждый адрес, который проверяется в Safe Browsing. Расширения видят содержимое страниц, к которым у них есть доступ. Сайты видят версию, настройки и выданные разрешения.
+
+**Чем это опасно.** Разрешение на камеру, микрофон или геолокацию сайт использует без повторного вопроса. Редкий браузер, необычный набор расширений или включённый Do Not Track сами по себе делают вас заметнее: так настроены немногие.
+
+**Что сделать:**
+
+- Chrome: chrome://settings/content: отзовите камеру, микрофон и геолокацию у сайтов, которым они не нужны. Поставьте uBlock Origin Lite из Chrome Web Store.
+- Firefox: Настройки → Приватность и защита → Усиленная защита: Строгая. Поставьте uBlock Origin. Включите Global Privacy Control: about:config → privacy.globalprivacycontrol.enabled → true.
+- Brave: Shields уже работают. Проверьте Настройки → Shields → Блокировка отпечатков: Строгая. Отзовите лишние разрешения в brave://settings/content.
+- Safari: Настройки → Конфиденциальность → «Предотвращать перекрёстное отслеживание». Поставьте AdGuard для Safari из App Store. Разрешения сайтов — в Настройки → Веб-сайты.
+
+### Шаг 5. Вы ввели адрес сайта
+
+Прежде чем страница откроется, имя сайта уходит в DNS, а браузер представляется серверу
+
+**Как это устроено.** Сначала браузер спрашивает DNS-сервер, какой IP у сайта. По умолчанию это сервер провайдера, и он записывает каждое имя. Потом браузер открывает защищённое соединение: содержимое зашифровано, но имя сайта в первом пакете открыто (SNI), а параметры соединения — версия шифрования, набор шифров — ещё одна примета браузера.
+
+**Чем это опасно.** DNS-журнал — карта интересов. youtube.com, webmd.com, hh.ru, avito.ru/kvartiry за один вечер рассказывают историю без единой открытой страницы. В некоторых странах DNS-журналы используют для блокировок.
+
+**Что сделать:**
+
+Включите DNS через HTTPS: Chrome → Настройки → Конфиденциальность → Безопасный DNS; Firefox → Настройки → Приватность → DNS через HTTPS; Android → Настройки → Сеть → Приватный DNS; iOS — профиль DoH. Провайдер перестанет видеть DNS-запросы. Имя сайта в SNI он всё ещё видит: это закрывает только VPN.
+
+### Шаг 6. Сайт открылся
+
+Сервер получил запрос, страница запустила скрипты: всё из шагов 1–5 теперь у сайта
+
+Проверка блокировщика: Три приманки на странице с классами, которые прячут блокировщики, плюс два сигнала браузера. Ничего не загружается.
+
+**Как это устроено.** Ещё до скриптов сервер получает User-Agent, языки и порядок заголовков. Затем скрипты рисуют невидимую картинку и проигрывают беззвучный звук: результат зависит от видеокарты и драйверов, он одинаков у вас и разный у других. Так сайт узнаёт вас без cookies и после очистки истории.
+
+**Чем это опасно.** Один и тот же отпечаток на тысячах сайтов с одной рекламной сетью складывается в профиль: интересы, покупки, маршруты, здоровье. Профиль продают брокерам данных, он утекает и не удаляется.
+
+**Что сделать:**
+
+- Chrome: uBlock Origin Lite блокирует счётчики. От отпечатков Chrome не защищает: для чувствительных задач держите второй браузер — Brave или Firefox.
+- Firefox: uBlock Origin плюс about:config → privacy.resistFingerprinting → true: Firefox начнёт отдавать всем сайтам одинаковую картинку.
+- Brave: Shields → Блокировка отпечатков: Строгая. Brave подмешивает шум в Canvas и звук, отпечаток меняется от сайта к сайту.
+- Safari: Safari частично защищает от отпечатков сам. Добавьте AdGuard для Safari против счётчиков.

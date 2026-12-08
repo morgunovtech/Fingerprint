@@ -167,6 +167,13 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   for (const url of ['https://fprint.morgunov.tech/', 'https://github.com/morgunovtech/Fingerprint', 'https://s.morgunov.tech/']) {
     assert.ok(llms.includes(`(${url})`), url);
   }
+  // site/llms-full.txt is llms.txt plus the six steps' own words from the strings, built by
+  // scripts/llms-full.mjs (in a process of its own: the page's modules here get changed by app.js).
+  assert.ok(llms.includes('(https://fprint.morgunov.tech/llms-full.txt)'), 'llms.txt links llms-full.txt');
+  const llmsFull = require('node:child_process').execFileSync(process.execPath, [path.join(__dirname, 'scripts/llms-full.mjs')], { encoding: 'utf8' });
+  assert.equal(read('site/llms-full.txt'), llmsFull, 'site/llms-full.txt is stale: run node scripts/llms-full.mjs --write');
+  assert.ok(llmsFull.startsWith(llms.trimEnd()), 'llms-full.txt starts with llms.txt');
+  for (const n of [1, 2, 3, 4, 5, 6]) assert.match(llmsFull, new RegExp(`^### Step ${n}\\. .+$[\\s\\S]*^### Шаг ${n}\\. .+$`, 'm'), `step ${n} in both languages`);
 
   // Every id the modules look up exists in the markup.
   const srcText = fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js')).map(f => read(`site/src/${f}`)).join('\n');
