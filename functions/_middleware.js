@@ -9,13 +9,14 @@
 // own: noindex alone keeps a URL out of an index only once a crawler comes back, and points
 // nowhere. Only GET and HEAD move. A preview host has one more label
 // (<hash|branch>.fingerprint-66l.pages.dev) and stays reachable for checking a branch. Static
-// files never reach a Function, so on the technical host they keep _headers' noindex.
+// files never reach a Function, so on the technical host they keep _headers' noindex. The host is
+// matched exactly: a copy someone deploys from this repo gets its own pages.dev address and keeps it.
 export const SITE = 'https://fprint.morgunov.tech';
-const TECHNICAL_HOST = /^[a-z0-9-]+\.pages\.dev$/i;
+const TECHNICAL_HOST = 'fingerprint-66l.pages.dev';
 
 export function technicalHostRedirect(request) {
   const url = new URL(request.url);
-  if (!TECHNICAL_HOST.test(url.hostname)) return null;
+  if (url.hostname !== TECHNICAL_HOST) return null;
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   return new Response(null, {
     status: 301,

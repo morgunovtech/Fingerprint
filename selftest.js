@@ -1239,6 +1239,7 @@ const waitFor = async (cond, label) => {
   assert.equal(moved.headers.get('X-Robots-Tag'), 'noindex');
   assert.equal(technicalHostRedirect(new Request('https://abc123.fingerprint-66l.pages.dev/')), null, 'previews stay');
   assert.equal(technicalHostRedirect(new Request('https://fprint.morgunov.tech/')), null, 'the site stays');
+  assert.equal(technicalHostRedirect(new Request('https://my-copy.pages.dev/')), null, 'a copy on its own pages.dev host stays');
   assert.equal(technicalHostRedirect(new Request('https://fingerprint-66l.pages.dev/', { method: 'POST' })), null, 'only GET and HEAD move');
   const viaMiddleware = await onRequest({ request: new Request('https://fingerprint-66l.pages.dev/'), next: async () => new Response('x'), env: { CF_PAGES_COMMIT_SHA: 'abc' } });
   assert.equal(viaMiddleware.status, 301, 'the middleware redirects before serving the page');
