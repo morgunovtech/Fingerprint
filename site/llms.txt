@@ -35,5 +35,6 @@ Russian, English and Uzbek. The page follows the browser language; https://fprin
 
 - [Fingerprint](https://fprint.morgunov.tech/): the page
 - [Fingerprint in English](https://fprint.morgunov.tech/en/): the same page, English from the start
+- [Full text](https://fprint.morgunov.tech/llms-full.txt): this file plus the page's own words for the six steps (how it works, why it matters, what to do on each system and browser), in English and Russian
 - [Source code](https://github.com/morgunovtech/Fingerprint): the GitHub repository, MIT license
 - [Author](https://s.morgunov.tech/): Semyon Morgunov, who built it

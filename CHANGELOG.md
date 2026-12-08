@@ -2,6 +2,14 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.1.0 — 2026-12-09
+
+AI assistants get the page's own explanations in one file. The page itself, what it checks and what it sends do not change.
+
+- **`/llms-full.txt`.** `llms.txt`, then the text of the six steps as the page says it — what each step is, how it works, why it matters and what to do on macOS, iOS, Windows, Android, ChromeOS, Linux and in Chrome, Firefox, Brave and Safari — in English and Russian. The walk renders these texts only when its script runs, so an assistant or crawler that reads the HTML without JavaScript had only the summary in `llms.txt`. `llms.txt` links the new file. Found by the monthly SEO/GEO check of the family's sites.
+- `scripts/llms-full.mjs` builds the file from `site/llms.txt` and `site/src/i18n/{en,ru}.js` (`--write`); `selftest.js` fails when the committed file differs from what it builds, so a change of a string cannot leave the file behind.
+- Version 4.1.0 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.1.0`). The Worker's code is unchanged; `/api/health` says 4.0.0 until its next hand deploy.
+
 ## 4.0.0 — 2026-12-08
 
 The API answers on the site's own host only, and the project's technical Pages address sends its pages to the site. The page itself, what it checks and what it sends do not change. The major number moves because an address that callers could use is gone.
