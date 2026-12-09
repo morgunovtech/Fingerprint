@@ -721,7 +721,7 @@ const waitFor = async (cond, label) => {
       assert.equal(served.headers.get('Content-Type'), 'text/html');
       // The whole page: the kit's head and this page's body, nothing left unfound.
       assert.equal(await served.text(), fullPages[lang], `/${lang}/ is served in its language, head and body`);
-      assert.deepEqual(asked.sort(), ['/', `/src/i18n/${lang}.js`], 'the page and the strings of its language come from the site\'s own assets');
+      assert.deepEqual(asked.toSorted((a, b) => a.localeCompare(b)), ['/', `/src/i18n/${lang}.js`], 'the page and the strings of its language come from the site\'s own assets');
       assert.equal(await (await page({ request: new Request(`https://fprint.morgunov.tech/${lang}/`, { method: 'POST' }), env: {}, next: async () => new Response('next') })).text(), 'next', 'only GET and HEAD are rewritten');
       // The strings module did not arrive, or the request for it failed: the head of the language
       // over the Russian body, not a broken page.
