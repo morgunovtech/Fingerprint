@@ -47,14 +47,14 @@ jobs:
       - run: npm audit --audit-level=high
         working-directory: worker
 
-  # The repo is public and GitHub secret scanning watches new pushes; gitleaks
-  # scans the commits of the push or the pull request as a second line of defence
-  # (.gitleaksignore lists the one historical public key). The steps are the
-  # family's, written once in morgunovtech/ci; the job keeps its name here —
-  # `secrets` is a required check.
+  # The repo is public and GitHub secret scanning watches new pushes; this job
+  # is a second line of defence (.gitleaksignore lists the one historical
+  # public key).
+  # The scan every morgunovtech repository runs, written once in morgunovtech/ci:
+  # checkout with history, then gitleaks over the commits of the push or the PR.
   secrets:
     name: secrets
-    # The action lists the PR's commits through the API; the default token
+    # gitleaks lists the PR's commits through the API; the default token
     # cannot read pull requests.
     permissions:
       contents: read
