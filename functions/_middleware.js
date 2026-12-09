@@ -1,6 +1,7 @@
-// What every page request passes through (site/_routes.json runs Functions on the three pages
-// only — /, /en/ and /uz/ — so the scripts and the stylesheet never wake one). The two things it
-// does are the family's, from the shared functions/_lib/edge.js (a copy of
+// What every page request passes through, and the only Function of the site (site/_routes.json
+// runs it on the three pages only — /, /en/ and /uz/ — so the scripts and the stylesheet never
+// wake one). The pages themselves are files: it rewrites nothing. The two things it does are the
+// family's, from the shared functions/_lib/edge.js (a copy of
 // https://s.morgunov.tech/kit/v1/edge.js kept by scripts/ds-sync.mjs):
 //
 // The deployed commit as the X-Build header of the page, the family's production proof: Cloudflare

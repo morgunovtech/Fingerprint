@@ -5,7 +5,8 @@ Rules for a session in this repository. What the page is, how it is built and wh
 ## Commands
 
 ```bash
-node selftest.js                       # everything: the page's modules, the Functions, the Worker, the static files
+node selftest.js                       # everything: the page's modules, the Function, the Worker, the static files
+node scripts/locale-pages.mjs --check  # /en/ and /uz/ are what the tool builds today; --write rebuilds them
 node scripts/ds-sync.mjs --check       # the family layer's copies equal ds.json; --write fetches them from the origin
 node scripts/ds-lint.mjs               # the design system's rules over site/assets/app.css and the pages
 node scripts/chrome-check.mjs          # the bar and the footer against scripts/ds/USAGE.md
@@ -19,9 +20,10 @@ cd worker && npm ci --ignore-scripts && npx wrangler deploy --dry-run
 - **No build step.** `site/` is served as it is; no framework, no npm for the page. Every import between modules and every asset link names the release (`?v=X.Y.Z`).
 - **One version, six places** (`README.md`, «Versions»); `selftest.js` fails when they disagree. A release is the top entry of `CHANGELOG.md`, the tag `vX.Y.Z` and — for `X.Y.0` — a GitHub Release. The tail is `land`.
 - **The Worker is deployed by hand by the owner** (`cd worker && npm run deploy`), never by an agent: say in the report when `/api/health` lags behind the page.
-- **The family layer is copied, not written.** Never edit `site/ds/v1/*`, `functions/_lib/edge.js`, `functions/_lib/locale-page.js`, `scripts/ds-sync.mjs`, `scripts/ds-lint.mjs`, `scripts/chrome-check.mjs`, `scripts/shots.mjs` or `scripts/ds/USAGE.md`: they come from https://s.morgunov.tech by `ds-sync --write`, pinned in `ds.json`. A change to one is a PR in `about-me-page`.
+- **The family layer is copied, not written.** Never edit `site/ds/v1/*`, `functions/_lib/edge.js`, `scripts/locale-pages.mjs`, `scripts/ds-sync.mjs`, `scripts/ds-lint.mjs`, `scripts/chrome-check.mjs`, `scripts/shots.mjs` or `scripts/ds/USAGE.md`: they come from https://s.morgunov.tech by `ds-sync --write`, pinned in `ds.json`. A change to one is a PR in `about-me-page`.
 - **The address names the language**: `/` Russian, `/en/`, `/uz/`; `/en/` and `/uz/` always open in their language. On `/` only, the family's `ds/v1/lang-init.js` moves a reader to the browser's first language the page has — unless they came from a page of this site (`document.referrer`). No language is stored. The page's own modules keep no language key, read no browser language and move nowhere; the server redirects nobody by language; the language links carry no `rel` and the pages never send `Referrer-Policy: no-referrer`.
-- **One stored key, the family's and only in the browser:** `theme-preference`. `forgetStoredLanguage` in `site/src/app.js` removes what 4.3.0 stored (`lang-preference`). The `<head>` of `/en/` and `/uz/` is the kit's (`functions/_lib/locale-page.js`); `functions/_lib/locales.js` holds only this page's things — `LOCALES` and the rules of the body.
+- **One stored key, the family's and only in the browser:** `theme-preference`. `forgetStoredLanguage` in `site/src/app.js` removes what 4.3.0 stored (`lang-preference`).
+- **`/en/` and `/uz/` are built files, never edited by hand:** `site/en/index.html` and `site/uz/index.html` come from `site/index.html` and `scripts/locales.mjs` (this page's card and body rules; the words are `site/src/i18n/<lang>.js`) by the kit's `scripts/locale-pages.mjs`. After any change of `site/index.html`, of a string the rules use or of the version: `node scripts/locale-pages.mjs --write`, and commit the pages; CI runs `--check`. No Function rewrites a page — `functions/` holds the middleware only.
 - **Three languages, always.** A string is a key in `site/src/i18n/ru.js`, `en.js` and `uz.js`; `selftest.js` compares the keys.
 - **Privacy is the product.** Everything is computed in the browser; only what the README's «Privacy» section names is sent. A new request, a new host or a new stored key is a decision of the owner, not a change.
 - **Design system:** square corners, no shadows, gradients or emoji, nothing heavier than 600, colours and type from `--v4-*` tokens only (`ds-lint`).

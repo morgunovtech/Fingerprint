@@ -61,7 +61,7 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
     const manifest = JSON.parse(read('ds.json'));
     assert.equal(manifest.files['ds/v1/lang-init.js'], hashOf('ds/v1/lang-init.js'), 'ds.json pins lang-init.js');
     assert.ok(!('ds/v1/lang-init.js' in manifest.paths), 'lang-init.js lives at the layer\'s own place');
-    assert.equal(manifest.paths['kit/v1/locale-page.js'], 'functions/_lib/locale-page.js');
+    assert.equal(manifest.paths['kit/v1/locale-pages.mjs'], 'scripts/locale-pages.mjs');
     assert.ok(manifest.pages.includes('site/index.html'), 'ds-sync keeps the pins of index.html');
   }
   assert.ok(read('site/ds/v1/chrome.js').startsWith('/* morgunov.tech design system — v1 — chrome.js'), 'ds/v1/chrome.js is the design system\'s file');
@@ -614,35 +614,56 @@ const waitFor = async (cond, label) => {
       assert.ok(head.includes(`<link rel="alternate" hreflang="${code}" href="https://fprint.morgunov.tech/${address}" />`), `hreflang ${code}`);
     }
     assert.deepEqual([...head.matchAll(/<meta property="og:locale:alternate" content="([^"]+)" \/>/g)].map(m => m[1]), ['en_US', 'uz_UZ']);
-    // The <head> of a language page is the family's (functions/_lib/locale-page.js, the kit's copy);
-    // functions/_lib/locales.js holds what only this page knows: LOCALES and the rules of the body.
-    const { localePage, rewrite } = await import(moduleUrl('./functions/_lib/locale-page.js'));
-    const { LOCALES, bodyRules, localeStrings, rulesOf } = await import(moduleUrl('./functions/_lib/locales.js'));
+    // The pages of the two other languages are files — site/en/index.html and site/uz/index.html —
+    // built before deploy by scripts/locale-pages.mjs (the family's tool, the kit's copy) from
+    // site/index.html and scripts/locales.mjs, which holds what only this page knows: the card of a
+    // language and the rules of the body. Nothing rewrites a page while it is served.
+    const { build, checkFindings, headRules, rewrite } = await import(moduleUrl('./scripts/locale-pages.mjs'));
+    const { pages: LOCALES, bodyRules } = await import(moduleUrl('./scripts/locales.mjs'));
     const { SITE: siteAddress } = await import(moduleUrl('./functions/_middleware.js'));
-    assert.ok(!fs.existsSync(path.join(__dirname, 'functions/_lib/localePage.js')), 'the page keeps no head rewriting of its own');
-    // The pages as the Functions must serve them, compared with their answers further down.
-    const fullPages = {};
+    // No Function rewrites a page: the list of Functions is the whole of it.
+    assert.deepEqual(fs.readdirSync(path.join(__dirname, 'functions'), { recursive: true }).filter(name => name.endsWith('.js')).sort((a, b) => a.localeCompare(b)), ['_lib/edge.js', '_middleware.js'], 'the only Function is the middleware: X-Build and the technical host');
+    {
+      const manifest = JSON.parse(read('ds.json'));
+      assert.deepEqual(manifest.locales, { page: 'site/index.html', words: 'scripts/locales.mjs' });
+      // ds-sync moves the ?v= pins of a built page with those of the first one, and the lint and
+      // the chrome check read it like any page.
+      for (const list of [manifest.pages, manifest.lint.text, manifest.chrome.pages]) {
+        for (const page of ['site/index.html', 'site/en/index.html', 'site/uz/index.html']) assert.ok(list.includes(page), `ds.json lists ${page}`);
+      }
+    }
     const { I18N } = await import(moduleUrl('./site/src/i18n/index.js'));
     // TofsDevOps counts a <title> over 70 characters as an obstacle in search (it was 80 with « — morgunov.tech»).
     for (const code of ['ru', 'en', 'uz']) assert.ok(I18N[code].meta.title.length <= 70, `${code} title ≤ 70: ${I18N[code].meta.title.length}`);
     assert.deepEqual(Object.keys(LOCALES), ['en', 'uz'], 'a page for every language but Russian, which is site/index.html');
-    assert.equal(localeStrings('export default {};'), null, 'an unreadable module gives no strings');
-    for (const lang of Object.keys(LOCALES)) {
-      const L = LOCALES[lang];
+    // What `node scripts/locale-pages.mjs --check` says in CI: the committed pages are what the
+    // first page and the words give today.
+    const built = await build(path.join(__dirname, 'ds.json'));
+    assert.deepEqual(built.findings, []);
+    assert.deepEqual(checkFindings(__dirname, built.pages), [], 'run node scripts/locale-pages.mjs --write');
+    assert.deepEqual(built.pages.map(page => page.file), ['site/en/index.html', 'site/uz/index.html']);
+    for (const { lang, file, html: full, missing: fullMissing } of built.pages) {
+      const L = { ...LOCALES[lang], lang };
       const where = `/${lang}/`;
-      assert.equal(L.lang, lang);
       assert.equal(L.site, siteAddress, `${where}: the site of the page is the one the middleware names`);
-      const { html: page, missing } = localePage(html, L);
-      assert.deepEqual(missing, [], `${where}: functions/_lib/locale-page.js could not find these tags in site/index.html`);
+      assert.deepEqual(fullMissing, [], `${where}: these tags of the head or parts of the body were not found in site/index.html`);
+      assert.equal(read(file), full, `${file} is the built page`);
+      assert.ok(full.startsWith(`<!DOCTYPE html>\n<!-- Built from site/index.html by scripts/locale-pages.mjs: `), `${file} says where it comes from`);
+      // The head alone: the family's rules over site/index.html.
+      const { html: page, missing } = rewrite(html, headRules(L));
+      assert.deepEqual(missing, [], `${where}: scripts/locale-pages.mjs could not find these tags in site/index.html`);
       const pageHead = page.slice(0, page.indexOf('</head>'));
       assert.ok(pageHead.includes(`<html lang="${lang}">`), `${where}: <html lang>`);
-      // The <title> is rewritten too: search engines and readers without JavaScript never see the
-      // script set it.
+      // The <title> is the language's too: search engines and readers without JavaScript never see
+      // the script set it.
       const titleTag = pageHead.match(/<title id="pageTitle">([^<]*)<\/title>/);
       assert.ok(titleTag, `${where} keeps <title id="pageTitle">`);
       assert.equal(titleTag[1], L.title);
       if (lang === 'en') enPageTitle = titleTag[1];
       assert.ok(pageHead.includes(`<link rel="canonical" href="https://fprint.morgunov.tech/${lang}/" />`), `${where}: canonical`);
+      for (const [code, address] of [['ru', ''], ['en', 'en/'], ['uz', 'uz/'], ['x-default', '']]) {
+        assert.ok(pageHead.includes(`<link rel="alternate" hreflang="${code}" href="https://fprint.morgunov.tech/${address}" />`), `${where}: hreflang ${code}`);
+      }
       assert.equal(metaContent(pageHead, 'property', 'og:url'), `https://fprint.morgunov.tech/${lang}/`);
       assert.equal(metaContent(pageHead, 'property', 'og:title'), L.title);
       assert.equal(metaContent(pageHead, 'property', 'og:description'), L.description);
@@ -658,13 +679,12 @@ const waitFor = async (cond, label) => {
         assertPreviewPng(url);
       });
       assert.equal(metaContent(pageHead, 'property', 'og:image:alt'), LOCALES.en.imageAlt);
-      // Only the JSON-LD block and the page body may stay Russian: no Cyrillic in the <title> or in
-      // any <meta> tag.
+      // No Cyrillic in the <title> or in any <meta> tag.
       const headTags = pageHead.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '').match(/<title\b[^>]*>[^<]*<\/title>|<meta [^>]*>/g);
       assert.ok(headTags.some(tag => tag.startsWith('<title')), '<title> is among the checked tags');
       headTags.forEach(tag => assert.doesNotMatch(tag, /[Ѐ-ӿ]/, tag));
-      assert.equal(page.slice(pageHead.length), html.slice(head.length), `${where}: only the head changes`);
-      // The tags the page sets for the language match the ones the Function serves to link previews.
+      assert.equal(page.slice(pageHead.length), html.slice(head.length), `${where}: the head rules change the head only`);
+      // The tags the page sets for the language are the ones of the built page.
       assert.equal(I18N[lang].meta.title, L.title);
       assert.equal(I18N[lang].meta.description, L.description);
       // The JSON-LD description is in the page's language; the app keeps its one address.
@@ -672,27 +692,18 @@ const waitFor = async (cond, label) => {
       assert.equal(ld.description, L.description);
       assert.equal(ld.url, 'https://fprint.morgunov.tech/');
 
-      // The body: the words come from site/src/i18n/<lang>.js itself, read as source text by the
-      // Function (it cannot import the module). localeStrings() must read exactly what the module exports.
-      const strings = localeStrings(read(`site/src/i18n/${lang}.js`));
-      assert.ok(strings, `functions/_lib/locales.js could not read the strings of site/src/i18n/${lang}.js`);
-      assert.deepEqual(strings, {
-        skip: I18N[lang].chrome.skip, changeLanguage: I18N[lang].chrome.changeLanguage, changeTheme: I18N[lang].chrome.changeTheme,
-        modes: I18N[lang].theme.modes, introTitle: I18N[lang].introTitle, introRichHtml: I18N[lang].introRichHtml,
-        footerPrivacy: I18N[lang].footerPrivacy
-      });
-      const { html: full, missing: bodyMissing } = localePage(html, L, bodyRules(lang, strings));
-      assert.deepEqual(bodyMissing, [], `${where}: these tags of the head or parts of the body were not found in site/index.html`);
-      assert.equal(full.slice(0, full.indexOf('</head>')), pageHead, 'the head is the same with or without the body strings');
+      // The built page has that head, after the note of its origin.
+      assert.equal(full.slice(0, full.indexOf('</head>')).replace(/^(<!DOCTYPE html>\n)<!--[^\n]*-->\n/, '$1'), pageHead, `${where}: the head of the built page`);
+      // The body: the words are the strings the page's script sets after load (site/src/i18n/<lang>.js).
       // The page's own rules are the body's only: alone, they find every part and leave the head as it is.
-      const bodyOnly = rewrite(html, bodyRules(lang, strings));
-      assert.deepEqual(bodyOnly.missing, [], `${where}: functions/_lib/locales.js could not find these parts of the body in site/index.html`);
+      const bodyOnly = rewrite(html, bodyRules(I18N[lang]));
+      assert.deepEqual(bodyOnly.missing, [], `${where}: scripts/locales.mjs could not find these parts of the body in site/index.html`);
       assert.equal(bodyOnly.html.slice(0, bodyOnly.html.indexOf('</head>')), head, `${where}: the page's own rules do not touch the head`);
-      assert.equal(bodyOnly.html.slice(bodyOnly.html.indexOf('</head>')), full.slice(full.indexOf('</head>')));
-      fullPages[lang] = full;
       assert.ok(full.includes(`<h1 id="introTitle" class="intro-title">${I18N[lang].introTitle}</h1>`), `${where}: the heading`);
       assert.ok(full.includes(`<a href="#main" class="skip-link" id="skipLink">${I18N[lang].chrome.skip}</a>`), `${where}: the skip link`);
+      assert.ok(full.includes(`aria-label="${lang.toUpperCase()} — ${I18N[lang].chrome.changeLanguage}"`), `${where}: the language button is named in the language`);
       assert.ok(full.includes(`<span id="langCode">${lang.toUpperCase()}</span>`), `${where}: the language button says ${lang.toUpperCase()}`);
+      assert.ok(full.includes(`id="theme-toggle" aria-label="${I18N[lang].chrome.changeTheme}"`), `${where}: the theme button`);
       assert.ok(full.includes(`<span class="v4-foot-privacy" id="footerPrivacy">${I18N[lang].footerPrivacy}</span>`), `${where}: the privacy line of the footer`);
       // One item of the menu is checked: the page's own.
       assert.deepEqual([...full.matchAll(/role="menuitemradio" aria-checked="true" href="([^"]+)" hreflang="([a-z]+)"/g)].map(m => m.slice(1)), [[`/${lang}/`, lang]]);
@@ -706,33 +717,6 @@ const waitFor = async (cond, label) => {
       const introBlock = full.match(/<div id="introText"[^>]*>([\s\S]*?)<\/div>\n  <\/section>/)[1];
       assert.ok(introBlock.endsWith(I18N[lang].introRichHtml), `${where}: the intro of the language is the visible one`);
       if (lang === 'en') enIntroBlock = introBlock;
-    }
-    // The two Functions are one line each over the kit's pageIn (pageOf in functions/_lib/locales.js),
-    // and /<lang> moves to /<lang>/.
-    for (const lang of Object.keys(LOCALES)) {
-      const { onRequest: page } = await import(moduleUrl(`./functions/${lang}/index.js`));
-      const bare = await page({ request: new Request(`https://fprint.morgunov.tech/${lang}?a=1`), env: {}, next: async () => new Response('next') });
-      assert.equal(bare.status, 301);
-      assert.equal(bare.headers.get('Location'), `https://fprint.morgunov.tech/${lang}/?a=1`);
-      const asked = [];
-      const assets = { fetch: async url => { asked.push(new URL(url).pathname); return new Response(new URL(url).pathname === '/' ? html : read(`site${new URL(url).pathname}`), { headers: { 'Content-Type': 'text/html', ETag: '"x"' } }); } };
-      const served = await page({ request: new Request(`https://fprint.morgunov.tech/${lang}/`), env: { ASSETS: assets }, next: async () => new Response('next') });
-      assert.equal(served.headers.get('ETag'), null, 'the rewritten page does not carry the ETag of the Russian one');
-      assert.equal(served.headers.get('Content-Type'), 'text/html');
-      // The whole page: the kit's head and this page's body, nothing left unfound.
-      assert.equal(await served.text(), fullPages[lang], `/${lang}/ is served in its language, head and body`);
-      assert.deepEqual(asked.toSorted((a, b) => a.localeCompare(b)), ['/', `/src/i18n/${lang}.js`], 'the page and the strings of its language come from the site\'s own assets');
-      assert.equal(await (await page({ request: new Request(`https://fprint.morgunov.tech/${lang}/`, { method: 'POST' }), env: {}, next: async () => new Response('next') })).text(), 'next', 'only GET and HEAD are rewritten');
-      // The strings module did not arrive, or the request for it failed: the head of the language
-      // over the Russian body, not a broken page.
-      const url = new URL(`https://fprint.morgunov.tech/${lang}/`);
-      assert.equal(await rulesOf({ env: { ASSETS: { fetch: async () => new Response('', { status: 404 }) } }, url, lang }), null);
-      assert.equal(await rulesOf({ env: { ASSETS: { fetch: async () => new Response('export default {};') } }, url, lang }), null);
-      for (const failing of [async () => new Response('', { status: 404 }), async () => { throw new Error('no assets'); }]) {
-        const partial = { fetch: async address => (new URL(address).pathname === '/' ? new Response(html) : failing()) };
-        const headOnly = await (await page({ request: new Request(url), env: { ASSETS: partial }, next: async () => new Response('next') })).text();
-        assert.equal(headOnly, localePage(html, LOCALES[lang]).html, `/${lang}/ without its strings keeps the Russian body`);
-      }
     }
   }
 
