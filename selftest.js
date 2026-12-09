@@ -974,6 +974,88 @@ const waitFor = async (cond, label) => {
     assert.match(whoamiText(w), /^IP:\s+198\.51\.100\.2\n/);
   }
 
+  // The anonymous counters count the check the page itself makes and nothing else: a GET the
+  // browser marks as coming from the site's own page. Every caller still gets the same answer.
+  {
+    const { default: worker } = await import(moduleUrl('./worker/src/index.js'));
+    const { isPageCheck } = await import(moduleUrl('./worker/src/whoami.js'));
+    const { WORKER_API, CANONICAL_URL } = await import(moduleUrl('./site/src/config.js'));
+    // The page calls the Worker on the site's own origin: that is what makes its call same-origin.
+    assert.equal(WORKER_API, CANONICAL_URL);
+    assert.match(read('site/src/network.js'), /fetchWithTimeout\(WORKER_API \+ '\/api\/whoami', \{ timeout: 8000, mode: 'cors', cache: 'no-store' \}\)/);
+
+    const store = new Map();
+    const statsWrites = [];
+    const env = { CACHE: {
+      get: async (key, type) => (store.has(key) ? (type === 'json' ? JSON.parse(store.get(key)) : store.get(key)) : null),
+      put: async (key, value) => { if (key === 'stats') statsWrites.push(value); else if (!key.startsWith('rl:')) throw new Error(`unexpected KV key ${key}`); store.set(key, value); },
+    } };
+    const cf = { country: 'UZ', tlsVersion: 'TLSv1.3' };
+    const call = async (headers, method = 'GET') => {
+      store.delete('rl:local');
+      const pending = [];
+      const request = Object.assign(new Request(CANONICAL_URL + '/api/whoami', { method, headers }), { cf });
+      const answer = await worker.fetch(request, env, { waitUntil: promise => pending.push(promise) });
+      await Promise.all(pending);
+      assert.equal(answer.status, 200, `${method} ${JSON.stringify(headers)}`);
+      const body = await answer.json();
+      assert.deepEqual([body.geo.country, body.headers.user_agent], ['UZ', headers['user-agent'] ?? null], JSON.stringify(headers));
+      return store.has('stats') ? JSON.parse(store.get('stats')) : null;
+    };
+    const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
+    const oldSafari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Mobile/15E148 Safari/604.1';
+    const googlebot = 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+    const headless = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/134.0.0.0 Safari/537.36';
+    const sameOrigin = { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' };
+
+    // Not the page: none of these touches the stats key.
+    const notThePage = [
+      ['curl', { 'user-agent': 'curl/8.7.1', accept: '*/*' }],
+      ['curl -I', { 'user-agent': 'curl/8.7.1' }, 'HEAD'],
+      ['no user agent', {}],
+      ['the uptime monitor', { 'user-agent': 'Mozilla/5.0 TofsDevOps/3.0' }],
+      ['a crawler fetching the address', { 'user-agent': googlebot }],
+      ['a crawler running the page', { 'user-agent': googlebot, ...sameOrigin }],
+      ['a headless browser on the page', { 'user-agent': headless, ...sameOrigin }],
+      ['a monitor that sets the header', { 'user-agent': 'Mozilla/5.0 TofsDevOps/3.0', ...sameOrigin }],
+      ['a HEAD from the page', { 'user-agent': chrome, ...sameOrigin }, 'HEAD'],
+      ['a POST from the page', { 'user-agent': chrome, ...sameOrigin }, 'POST'],
+      ['the address typed into a browser', { 'user-agent': chrome, 'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate' }],
+      ['a local copy of the site', { 'user-agent': chrome, 'sec-fetch-site': 'cross-site', origin: 'http://localhost:3000', referer: 'http://localhost:3000/' }],
+      ['another morgunov.tech page', { 'user-agent': chrome, 'sec-fetch-site': 'same-site', origin: 'https://s.morgunov.tech' }],
+      ['a cross-site call naming the site as referrer', { 'user-agent': chrome, 'sec-fetch-site': 'cross-site', referer: CANONICAL_URL + '/' }],
+      ['an old browser on another site', { 'user-agent': oldSafari, referer: 'https://example.com/' }],
+      ['an old browser, a look-alike host', { 'user-agent': oldSafari, referer: 'https://fprint.morgunov.tech.example.com/' }],
+      ['an old browser, plain http', { 'user-agent': oldSafari, referer: 'http://fprint.morgunov.tech/' }],
+      ['an old browser, a broken referrer', { 'user-agent': oldSafari, referer: 'fprint.morgunov.tech' }],
+      ['a browser with no referrer', { 'user-agent': oldSafari }],
+    ];
+    for (const [who, headers, method] of notThePage) {
+      assert.equal(await call(headers, method), null, `${who} is not counted`);
+    }
+    assert.equal(statsWrites.length, 0);
+
+    // The button at step 3: one check, with its browser, OS, country and TLS version.
+    assert.deepEqual(await call({ 'user-agent': chrome, ...sameOrigin, referer: CANONICAL_URL + '/en/' }),
+      { total_visits: 1, browsers: { 'Chrome 134': 1 }, os: { Windows: 1 }, countries: { UZ: 1 }, tls_versions: { 'TLSv1.3': 1 } });
+    // A browser from before Sec-Fetch-Site (Safari up to 16.3) is known by its Referer.
+    assert.deepEqual(await call({ 'user-agent': oldSafari, referer: CANONICAL_URL + '/uz/' }),
+      { total_visits: 2, browsers: { 'Chrome 134': 1, 'Safari 15': 1 }, os: { Windows: 1, iOS: 1 }, countries: { UZ: 2 }, tls_versions: { 'TLSv1.3': 2 } });
+    // The rest again, now that the key exists: it stays as it is.
+    for (const [who, headers, method] of notThePage) {
+      assert.equal((await call(headers, method)).total_visits, 2, `${who} is not counted`);
+    }
+    assert.equal(statsWrites.length, 2);
+    // Every counted check names a browser, so the shares the page shows add up.
+    const counted = JSON.parse(store.get('stats'));
+    assert.equal(Object.values(counted.browsers).reduce((sum, n) => sum + n, 0), counted.total_visits);
+
+    // A phone whose model has "bot" inside a longer word is still a visitor; a crawler is not.
+    const request = headers => new Request(CANONICAL_URL + '/api/whoami', { headers });
+    assert.equal(isPageCheck(request({ 'user-agent': chrome.replace('Windows NT 10.0; Win64; x64', 'Linux; Android 13; CUBOT_P80'), ...sameOrigin })), true);
+    assert.equal(isPageCheck(request({ 'user-agent': 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/134.0.0.0 Safari/537.36', ...sameOrigin })), false);
+  }
+
   /* ============ The page's modules ============ */
   const signals = await import(moduleUrl('./site/src/signals.js'));
   const device = await import(moduleUrl('./site/src/device.js'));
