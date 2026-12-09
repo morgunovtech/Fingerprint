@@ -26,6 +26,11 @@ jobs:
       # their binaries as optional packages), so none of them gets to run code here.
       - run: npm ci --ignore-scripts
         working-directory: worker
+      # The family layer (ds.json): every copy equals its pinned hash, the styles and the pages keep
+      # the design system's rules, the bar and the footer keep the contract. No dependencies.
+      - run: node scripts/ds-sync.mjs --check
+      - run: node scripts/ds-lint.mjs
+      - run: node scripts/chrome-check.mjs
       # Imports the page's modules (site/src/*.js) and the Worker's into Node with stub browser APIs.
       # c8 (a development dependency of worker/) records the coverage V8 collects while the
       # self-test runs and writes coverage/lcov.info for SonarCloud; the test itself is unchanged.

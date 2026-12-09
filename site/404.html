@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <!-- The theme before first paint, the same script as index.html. -->
-  <script src="/src/theme-init.js?v=4.1.0"></script>
+  <!-- The theme before first paint, the same script as index.html; then the language of the
+       address (/en/… and /uz/… are English and Uzbek, anything else Russian). -->
+  <script src="/ds/v1/theme-init.js?v=df0df637"></script>
+  <script src="/src/lang-404.js?v=4.2.0"></script>
   <!-- Served by Cloudflare Pages, with a 404 status, for any path that is not a file of the site.
        Without a 404.html Pages answers every path with index.html and 200 (the single-page fallback),
        which a crawler reads as a site where every address exists — and /robots.txt, /sitemap.xml
@@ -37,13 +39,22 @@
   </style>
 </head>
 <body class="v4-page">
-<!-- The family chrome, as on index.html. The page says the same thing in three languages at once,
-     so the bar carries no language menu. -->
+<!-- The family chrome, as on index.html. The page says the same thing in three languages at once;
+     the language menu leads to the three pages of the site, and src/lang-404.js marks the one the
+     address names. -->
 <a href="#main" class="skip-link">Перейти к основному содержимому</a>
 <div class="v4-root">
   <header class="v4-bar" id="top">
     <a class="v4-service" href="https://s.morgunov.tech/"><span class="v4-service-family">morgunov.tech</span><span class="v4-service-sep" aria-hidden="true">/</span><span class="v4-service-name">Fingerprint</span></a>
     <div class="v4-bar-right">
+      <div class="v4-dropdown v4-lang">
+        <button class="v4-bar-btn v4-lang-btn" type="button" aria-haspopup="menu" aria-controls="lang-menu" id="lang-toggle" aria-label="RU — сменить язык"><span id="langCode">RU</span><svg class="v4-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+        <div class="v4-menu" id="lang-menu" role="menu" aria-labelledby="lang-toggle">
+          <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="true" href="/" hreflang="ru" lang="ru">Русский</a>
+          <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/en/" hreflang="en" lang="en">English</a>
+          <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/uz/" hreflang="uz" lang="uz">Oʻzbekcha</a>
+        </div>
+      </div>
       <div class="v4-dropdown v4-theme">
         <button class="v4-icon-btn" type="button" aria-haspopup="menu" aria-controls="theme-menu" id="theme-toggle" aria-label="Сменить тему оформления">
           <svg class="v4-icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M3.5 12.5l1.4-1.4M11.1 4.9l1.4-1.4"></path></svg>
@@ -70,11 +81,11 @@
     </section>
   </main>
   <footer class="v4-foot">
-    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.1.0</a></span>
+    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.2.0</a></span>
     <span class="v4-foot-privacy">Всё считается в вашем браузере</span>
   </footer>
 </div>
-<script defer src="/src/chrome.js?v=1730f2ec"></script>
-<script defer src="/src/year.js?v=4.1.0"></script>
+<script defer src="/ds/v1/chrome.js?v=1730f2ec"></script>
+<script defer src="/src/year.js?v=4.2.0"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/", "/en", "/en/*"],
+  "include": ["/", "/en", "/en/*", "/uz", "/uz/*"],
   "exclude": []
 }
