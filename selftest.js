@@ -7,9 +7,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { webcrypto, createHash } = require('node:crypto');
+const vm = require('node:vm');
 
 const SITE = path.join(__dirname, 'site');
 const read = rel => fs.readFileSync(path.join(__dirname, rel), 'utf8');
+// A plain script of the page (no module), run with the globals it reads; the file name keeps
+// its lines in the coverage report.
+const runScript = (rel, globals) => vm.runInNewContext(read(rel), globals, { filename: path.join(__dirname, rel) });
 // The release number, read from the source so the static checks can use it before any module loads.
 const APP_VERSION = read('site/src/config.js').match(/export const APP_VERSION = '([^']+)';/)[1];
 // The page's modules are imported the way the page imports them, with ?v=<release>: Node keeps one
@@ -623,7 +627,7 @@ const waitFor = async (cond, label) => {
       assert.equal(metaContent(pageHead, 'name', 'twitter:description'), L.description);
       assert.equal(metaContent(pageHead, 'property', 'og:locale'), L.locale);
       // The alternates are the other two languages.
-      assert.deepEqual([...pageHead.matchAll(/<meta property="og:locale:alternate" content="([^"]+)" \/>/g)].map(m => m[1]).sort(), ['en_US', 'ru_RU', 'uz_UZ'].filter(locale => locale !== L.locale));
+      assert.deepEqual([...pageHead.matchAll(/<meta property="og:locale:alternate" content="([^"]+)" \/>/g)].map(m => m[1]).sort((a, b) => a.localeCompare(b)), ['en_US', 'ru_RU', 'uz_UZ'].filter(locale => locale !== L.locale));
       // The card is drawn in Russian and in English: /uz/ shows the English one, named in English.
       ['og:image', 'twitter:image'].forEach(key => {
         const url = metaContent(pageHead, key.startsWith('og:') ? 'property' : 'name', key);
@@ -1086,7 +1090,7 @@ const waitFor = async (cond, label) => {
       const metas = [{ content: '#edeae5', setAttribute(_, value) { this.content = value; } }];
       const doc = { documentElement: { setAttribute: (name, value) => { attrs[name] = value; } }, querySelectorAll: () => metas };
       const storage = { getItem: key => (key in stored ? stored[key] : null), setItem() { throw new Error('theme-init.js writes nothing'); } };
-      new Function('document', 'localStorage', 'window', read('site/ds/v1/theme-init.js'))(doc, storage, { matchMedia: () => ({ matches: dark }) });
+      runScript('site/ds/v1/theme-init.js', { document: doc, localStorage: storage, window: { matchMedia: () => ({ matches: dark }) } });
       return [attrs['data-theme'], attrs['data-theme-preference'], metas[0].content];
     };
     assert.deepEqual(themeOf({ fp_theme: 'contrast' }), ['light', 'auto', '#edeae5'], 'the old key is not read');
@@ -1207,7 +1211,7 @@ const waitFor = async (cond, label) => {
   // kept until 4.2.0 is ignored), not the browser's language list. A language picked in the menu
   // moves the address to that language's page, so a shared link opens in the language on screen.
   {
-    assert.deepEqual(['/', '/en/', '/en', '/uz/', '/uz', '/en/x', '/english', '/uzbek/', '/ru/', '', undefined].map(app.languageOfAddress), ['ru', 'en', 'en', 'uz', 'uz', 'en', 'ru', 'ru', 'ru', 'ru', 'ru']);
+    assert.deepEqual(['/', '/en/', '/en', '/uz/', '/uz', '/en/x', '/english', '/uzbek/', '/ru/', '', undefined].map(address => app.languageOfAddress(address)), ['ru', 'en', 'en', 'uz', 'uz', 'en', 'ru', 'ru', 'ru', 'ru', 'ru']);
     const realLocation = windowStub.location;
     const realLanguage = navigatorStub.language;
     const replaced = [];
@@ -1237,12 +1241,14 @@ const waitFor = async (cond, label) => {
     assert.ok(!read('site/src/config.js').includes('fp_lang'), 'config.js names no language key');
   }
 
-  // 404.html: the language of the address on <html> at once, and in the menu once the bar is there.
+  // 404.html says the same thing in three languages, so the document stays Russian; the script
+  // marks the address's language in the bar — the code, the button's label in that language
+  // (with its own lang) and the checked item of the menu.
   {
     const run = pathname => {
       const root = { lang: 'ru' };
       const code = { textContent: 'RU' };
-      const toggle = { label: '', setAttribute(_, value) { this.label = value; } };
+      const toggle = { attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } };
       const items = ['ru', 'en', 'uz'].map(lang => ({ checked: null, getAttribute: () => lang, setAttribute(_, value) { this.checked = value; } }));
       let ready;
       const doc = {
@@ -1251,17 +1257,16 @@ const waitFor = async (cond, label) => {
         getElementById: id => ({ langCode: code, 'lang-toggle': toggle })[id] || null,
         querySelectorAll: () => items
       };
-      new Function('location', 'document', read('site/src/lang-404.js'))({ pathname }, doc);
-      const before = root.lang;
+      runScript('site/src/lang-404.js', { location: { pathname }, document: doc });
       ready();
-      return [before, code.textContent, toggle.label, items.map(item => item.checked).join(' ')];
+      return [root.lang, code.textContent, toggle.attrs.lang, toggle.attrs['aria-label'], items.map(item => item.checked).join(' ')];
     };
-    assert.deepEqual(run('/nope'), ['ru', 'RU', 'RU — сменить язык', 'true false false']);
-    assert.deepEqual(run('/en/nope'), ['en', 'EN', 'EN — change language', 'false true false']);
-    assert.deepEqual(run('/uz/nope/deeper'), ['uz', 'UZ', 'UZ — tilni oʻzgartirish', 'false false true']);
-    assert.deepEqual(run('/english'), ['ru', 'RU', 'RU — сменить язык', 'true false false']);
+    assert.deepEqual(run('/nope'), ['ru', 'RU', 'ru', 'RU — сменить язык', 'true false false']);
+    assert.deepEqual(run('/en/nope'), ['ru', 'EN', 'en', 'EN — change language', 'false true false']);
+    assert.deepEqual(run('/uz/nope/deeper'), ['ru', 'UZ', 'uz', 'UZ — tilni oʻzgartirish', 'false false true']);
+    assert.deepEqual(run('/english'), ['ru', 'RU', 'ru', 'RU — сменить язык', 'true false false']);
     const source = read('site/src/lang-404.js');
-    for (const gone of ['localStorage', 'navigator', 'location.href', 'location.replace']) assert.ok(!source.includes(gone), `lang-404.js: ${gone}`);
+    for (const gone of ['localStorage', 'navigator', 'location.href', 'location.replace', 'documentElement']) assert.ok(!source.includes(gone), `lang-404.js: ${gone}`);
   }
 
   // The network check from the button at step 3, in Russian: steps 3, 5 and 6 and the sum fill in.
