@@ -3,8 +3,8 @@
 // thing in three languages at once, so the document stays Russian with its English and Uzbek lines
 // marked; this script marks the address's language in the bar: the code on the button, the
 // button's label (with its own lang) and the checked item of the menu. This script stores nothing,
-// reads no browser language and moves nowhere; a language picked in the menu is kept by
-// ds/v1/chrome.js (lang-preference), as on the page itself.
+// reads no browser language and moves nowhere; a language picked in the menu is a link to that
+// language's page, and nothing keeps the pick.
 (function () {
   var m = /^\/(en|uz)(\/|$)/.exec(location.pathname);
   var lang = m ? m[1] : 'ru';
