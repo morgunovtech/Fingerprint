@@ -34,6 +34,9 @@ jobs:
       - run: node scripts/ds-sync.mjs --check
       - run: node scripts/ds-lint.mjs
       - run: node scripts/chrome-check.mjs
+      # site/en/index.html and site/uz/index.html are what the tool builds today from site/index.html
+      # and scripts/locales.mjs: a change of the page or of a word without --write fails here.
+      - run: node scripts/locale-pages.mjs --check
       # Imports the page's modules (site/src/*.js) and the Worker's into Node with stub browser APIs.
       # c8 (a development dependency of worker/) records the coverage V8 collects while the
       # self-test runs and writes coverage/lcov.info for SonarCloud; the test itself is unchanged.

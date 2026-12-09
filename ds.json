@@ -5,13 +5,13 @@
     "ds/v1/chrome.js": "95d19695",
     "ds/v1/theme-init.js": "c4e64a6b",
     "ds/v1/lang-init.js": "8094fba9",
-    "ds/v1/USAGE.md": "4b3156be",
+    "ds/v1/USAGE.md": "ecc4b70f",
     "kit/v1/ds-sync.mjs": "0207a5d9",
     "kit/v1/ds-lint.mjs": "026b79b7",
     "kit/v1/chrome-check.mjs": "7c92cf06",
     "kit/v1/edge.js": "51a37059",
-    "kit/v1/locale-page.js": "b11ac497",
-    "kit/v1/shots.mjs": "789cdbd5"
+    "kit/v1/shots.mjs": "789cdbd5",
+    "kit/v1/locale-pages.mjs": "2ac6de1b"
   },
   "paths": {
     "ds/v1/USAGE.md": "scripts/ds/USAGE.md",
@@ -19,8 +19,8 @@
     "kit/v1/ds-lint.mjs": "scripts/ds-lint.mjs",
     "kit/v1/chrome-check.mjs": "scripts/chrome-check.mjs",
     "kit/v1/edge.js": "functions/_lib/edge.js",
-    "kit/v1/locale-page.js": "functions/_lib/locale-page.js",
-    "kit/v1/shots.mjs": "scripts/shots.mjs"
+    "kit/v1/shots.mjs": "scripts/shots.mjs",
+    "kit/v1/locale-pages.mjs": "scripts/locale-pages.mjs"
   },
   "links": {
     "ds/v1/fonts.css": "499be680",
@@ -30,14 +30,22 @@
   },
   "pages": [
     "site/index.html",
+    "site/en/index.html",
+    "site/uz/index.html",
     "site/404.html"
   ],
+  "locales": {
+    "page": "site/index.html",
+    "words": "scripts/locales.mjs"
+  },
   "lint": {
     "css": [
       "site/assets/app.css"
     ],
     "text": [
       "site/index.html",
+      "site/en/index.html",
+      "site/uz/index.html",
       "site/404.html",
       "site/src"
     ]
@@ -45,6 +53,8 @@
   "chrome": {
     "pages": [
       "site/index.html",
+      "site/en/index.html",
+      "site/uz/index.html",
       "site/404.html"
     ],
     "changelog": "CHANGELOG.md",

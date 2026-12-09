@@ -1,14 +1,14 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION } from './config.js?v=4.3.1';
-import { getEl, esc } from './dom.js?v=4.3.1';
-import { state, snapshot } from './state.js?v=4.3.1';
-import { I18N, textsFor } from './i18n/index.js?v=4.3.1';
-import { getSnapshot } from './signals.js?v=4.3.1';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.3.1';
-import { runTrackerTests } from './trackers.js?v=4.3.1';
-import { renderWalk } from './walk.js?v=4.3.1';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.3.1';
+import { APP_VERSION } from './config.js?v=4.4.0';
+import { getEl, esc } from './dom.js?v=4.4.0';
+import { state, snapshot } from './state.js?v=4.4.0';
+import { I18N, textsFor } from './i18n/index.js?v=4.4.0';
+import { getSnapshot } from './signals.js?v=4.4.0';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.4.0';
+import { runTrackerTests } from './trackers.js?v=4.4.0';
+import { renderWalk } from './walk.js?v=4.4.0';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.4.0';
 
 /* ---- The family chrome ---- */
 
@@ -39,8 +39,8 @@ export function labelChrome(t) {
 /* ---- Language ---- */
 
 // The address names the language, the rule of every morgunov.tech page: / is Russian, /en/ English,
-// /uz/ Uzbek (functions/en/index.js and functions/uz/index.js serve the last two in their language
-// to a reader that runs no JavaScript). This module reads nothing else: no stored choice, no look
+// /uz/ Uzbek (the last two are pages of their own, site/en/index.html and site/uz/index.html, so a
+// reader that runs no JavaScript gets them in their language). This module reads nothing else: no stored choice, no look
 // at the browser's language list, no move to another address. Which page a reader of / gets is
 // decided before this module runs, by the family's ds/v1/lang-init.js in the <head>: on / only, it
 // opens the page of the browser's first language the page has, unless the reader came from a page
@@ -172,7 +172,7 @@ export async function handleNetworkCheck() {
 
 // The Russian intro as the markup holds it. On / it is the intro block itself; /en/ and /uz/ arrive
 // with their own intro and the Russian one kept in a <template lang="ru"> at the start of the block
-// (bodyRules in functions/_lib/locales.js), so that a reader without JavaScript gets the page's
+// (bodyRules in scripts/locales.mjs, which builds the two pages), so that a reader without JavaScript gets the page's
 // language there.
 export function russianIntro(html) {
   const kept = String(html || '').match(/^<template lang="ru">([\s\S]*?)<\/template>/);
