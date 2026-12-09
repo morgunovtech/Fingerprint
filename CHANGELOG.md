@@ -2,6 +2,16 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.2.1 — 2026-12-09
+
+«Checked N times» counts checks made on the page, not every request for `/api/whoami`. The page, what it checks and what it sends do not change; the answer of `/api/whoami` is the same for every caller.
+
+- **Only the page's own check is counted.** Until now the Worker added one to the anonymous counters for every request for `/api/whoami`, whatever the method or the client. On 2026-12-09 the counters said 59 checks while the browser table added up to 31: of the 23 calls the zone's log has for the address, 14 were `curl`, one the uptime monitor, one a crawler and 7 a browser. The Worker now counts a call only when it is a GET that the browser itself marks as coming from this site's page — `Sec-Fetch-Site: same-origin`, a header a page's script cannot set (Chrome 76, Firefox 90, Safari 16.4 and later); a browser too old to send it is known by a `Referer` of this site — and the caller names a browser and does not call itself a bot or headless. A `HEAD`, `curl`, a monitor, a crawler, the address typed into a browser and a local copy of the site on port 3000 get the same answer and are not counted.
+- **Every counted check names a browser**, so from here on the total and the browser table grow together and the «N% of visitors» shares add up. The numbers already in the counter are left as they were: the Worker does not rewrite them.
+- It is a filter, not a defence: a caller who sets those headers by hand is still counted. The counters stay decoration, not analytics. The READMEs' «Privacy» sections say what is counted.
+- `selftest.js`: a check from the page adds one with its browser, OS, country and TLS version; nineteen other callers (among them `curl`, `curl -I`, the monitor, a crawler with and without the browser's mark, a headless browser, a typed address, a cross-site call) leave the counters untouched and get the same answer.
+- Version 4.2.1 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.2.1`). The page's code is unchanged. The new counting starts with the next hand deploy of the Worker (`cd worker && npm run deploy`); until then `/api/health` says the deployed version and every call is counted as before.
+
 ## 4.2.0 — 2026-12-09
 
 The language of the page is its address, as on every morgunov.tech page, and Uzbek gets an address of its own. What the page checks and what it sends do not change.

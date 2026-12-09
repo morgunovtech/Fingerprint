@@ -7,9 +7,9 @@
  * Routes:
  *   GET  /api/scan?target=example.com   — report for a domain (DNS, certificates, security headers)
  *   GET  /api/scan?target=8.8.8.8       — report for an IP (geolocation, reverse DNS, blocklists)
- *   GET  /api/whoami                     — what the server sees about the caller, as JSON; counts a visit
+ *   GET  /api/whoami                     — what the server sees about the caller, as JSON; the page's own call counts a check
  *   GET  /api/check                      — the same, as plain text unless Accept asks for JSON
- *   GET  /api/stats                      — anonymous aggregate counters, filled by /api/whoami
+ *   GET  /api/stats                      — anonymous aggregate counters, filled by the page's calls of /api/whoami
  *   GET  /api/health                     — status and VERSION
  *   GET  /api/speedtest/ping             — "pong" for the latency test
  *   GET  /api/speedtest/download?size=N  — random bytes for the download test (100 KB to 25 MB)
@@ -18,13 +18,13 @@
  */
 
 import { collectFingerprint, cleanTarget, isScannableHost } from './collector.js';
-import { buildWhoami, whoamiText } from './whoami.js';
+import { buildWhoami, isPageCheck, whoamiText } from './whoami.js';
 import { failure } from './log.js';
 import { clientIp, rateLimit } from '../../functions/_lib/edge.js';
 
 // One version for the release: the same number as APP_VERSION in site/src/config.js,
 // worker/package.json and the top entry of CHANGELOG.md.
-const VERSION = '4.2.0';
+const VERSION = '4.2.1';
 // The longest ?target= the scan reads: room for a pasted address with its path and query.
 const MAX_TARGET_LENGTH = 2048;
 
@@ -41,6 +41,8 @@ const ENDPOINTS = {
 
 /* ---- Anonymous visit stats: aggregate counters in KV, read by /api/stats ---- */
 
+// Called only for the check the page itself makes (isPageCheck in whoami.js): until 4.2.1 every
+// request for /api/whoami was counted, and most of them were curl, the uptime monitor and crawlers.
 // A read-modify-write of one KV key: concurrent visits can lose an increment, so the counters
 // are approximate. They are decoration ("X% of visitors"), not analytics.
 async function trackVisitStats(whoami, env) {
@@ -136,7 +138,7 @@ const api = {
 
     if (pathname === '/api/whoami') {
       const w = await buildWhoami(request);
-      if (env.CACHE) ctx.waitUntil(trackVisitStats(w, env));
+      if (env.CACHE && isPageCheck(request)) ctx.waitUntil(trackVisitStats(w, env));
       return jsonResponse(w, 200, request, env);
     }
 
