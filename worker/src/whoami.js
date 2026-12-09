@@ -1,6 +1,7 @@
 /**
  * /api/whoami and /api/check: what a server learns from the request alone, before any
- * JavaScript runs. Nothing here is stored; trackVisitStats in index.js keeps aggregate counters.
+ * JavaScript runs. Nothing here is stored; trackVisitStats in index.js keeps aggregate counters,
+ * and only for the page's own call (isPageCheck).
  */
 
 const BROWSERS = [
@@ -36,6 +37,42 @@ export function parseUA(ua) {
   else if (/iPhone|iPad/.test(ua)) { os = 'iOS'; const v = ua.match(/OS ([\d_]+)/); if (v) os_version = v[1].replace(/_/g, '.'); }
   else if (/Linux/.test(ua)) { os = 'Linux'; }
   return { browser, version, os, os_version };
+}
+
+// A client that says it is a program: a crawler ("Googlebot/2.1", "bingbot", "GPTBot") or a
+// headless browser ("HeadlessChrome/131"). parseUA reads both as Chrome.
+const AUTOMATION = /bot\b|crawl|spider|headless/i;
+
+function refererIsOwn(request) {
+  try {
+    return new URL(request.headers.get('referer')).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Is this the check the page itself makes — the fetch behind the button at step 3 — rather than
+ * a script, a monitor, a crawler or an address typed into a browser? Only such a call is counted.
+ *
+ * The page asks with fetch() from the Worker's own origin, and a browser marks that by itself:
+ * `Sec-Fetch-Site: same-origin`, a header a page's script cannot set or remove (Chrome 76,
+ * Firefox 90, Safari 16.4 and everything built on them). A browser too old to send it still
+ * sends `Referer` with the page's address (the site's policy is strict-origin-when-cross-origin);
+ * `Origin` is no help, since browsers leave it off a same-origin GET. A typed address says
+ * `none`, a local copy of the site on port 3000 `cross-site`, and curl, the uptime monitor and
+ * crawlers send neither header. On top of that the caller must name a browser parseUA knows and
+ * not call itself a bot, so every counted check also lands in the browser table.
+ *
+ * Nothing here is a defence: a caller who sets the headers by hand is counted. The counters are
+ * decoration, and this keeps out what reaches /api/whoami without trying to be counted.
+ */
+export function isPageCheck(request) {
+  if (request.method !== 'GET') return false;
+  const site = request.headers.get('sec-fetch-site');
+  if (site ? site !== 'same-origin' : !refererIsOwn(request)) return false;
+  const ua = request.headers.get('user-agent') || '';
+  return Boolean(parseUA(ua).browser) && !AUTOMATION.test(ua);
 }
 
 // The Client Hints the browser sends on its own (the low-entropy ones; the page asks for more).
