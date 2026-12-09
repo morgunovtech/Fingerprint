@@ -1,14 +1,14 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION } from './config.js?v=4.2.0';
-import { getEl, esc } from './dom.js?v=4.2.0';
-import { state, snapshot } from './state.js?v=4.2.0';
-import { I18N, textsFor } from './i18n/index.js?v=4.2.0';
-import { getSnapshot } from './signals.js?v=4.2.0';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.2.0';
-import { runTrackerTests } from './trackers.js?v=4.2.0';
-import { renderWalk } from './walk.js?v=4.2.0';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.2.0';
+import { APP_VERSION } from './config.js?v=4.3.0';
+import { getEl, esc } from './dom.js?v=4.3.0';
+import { state, snapshot } from './state.js?v=4.3.0';
+import { I18N, textsFor } from './i18n/index.js?v=4.3.0';
+import { getSnapshot } from './signals.js?v=4.3.0';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.3.0';
+import { runTrackerTests } from './trackers.js?v=4.3.0';
+import { renderWalk } from './walk.js?v=4.3.0';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.3.0';
 
 /* ---- The family chrome ---- */
 
@@ -39,9 +39,12 @@ export function labelChrome(t) {
 /* ---- Language ---- */
 
 // The address names the language, the rule of every morgunov.tech page: / is Russian, /en/ English,
-// /uz/ Uzbek (functions/_lib/localePage.js serves the last two in their language to a reader that
-// runs no JavaScript). Nothing else decides: no stored choice, no look at the browser's language
-// list, no redirect — a link opens in the language its address says, for everyone.
+// /uz/ Uzbek (functions/en/index.js and functions/uz/index.js serve the last two in their language
+// to a reader that runs no JavaScript). This module reads nothing else: no stored choice, no look
+// at the browser's language list, no move to another address. Which page a reader of / gets is
+// decided before this module runs, by the family's ds/v1/lang-init.js in the <head>: on / only, it
+// opens the page of the language picked in the menu earlier (the lang-preference key), else of the
+// browser's first language the page has; /en/ and /uz/ always open as their address says.
 export function languageOfAddress(pathname) {
   const match = /^\/(en|uz)(?:\/|$)/.exec(String(pathname || ''));
   return match ? match[1] : 'ru';
@@ -169,7 +172,8 @@ export async function handleNetworkCheck() {
 
 // The Russian intro as the markup holds it. On / it is the intro block itself; /en/ and /uz/ arrive
 // with their own intro and the Russian one kept in a <template lang="ru"> at the start of the block
-// (functions/_lib/localePage.js), so that a reader without JavaScript gets the page's language there.
+// (bodyRules in functions/_lib/locales.js), so that a reader without JavaScript gets the page's
+// language there.
 export function russianIntro(html) {
   const kept = String(html || '').match(/^<template lang="ru">([\s\S]*?)<\/template>/);
   return kept ? kept[1] : String(html || '');
@@ -181,7 +185,9 @@ export function initApp() {
   const lang = langFromPath();
 
   // The language switches in place: the items are links to /, /en/ and /uz/, but the page
-  // re-renders instead of loading again, and the address follows. ds/v1/chrome.js closes the menu.
+  // re-renders instead of loading again, and the address follows. ds/v1/chrome.js closes the menu
+  // and keeps the choice (lang-preference = the item's hreflang) from its own listener on the
+  // document: the click must reach it, so nothing here stops it on the way up.
   getEl('lang-menu')?.querySelectorAll('[data-lang]').forEach(item => {
     item.addEventListener('click', event => {
       event.preventDefault();

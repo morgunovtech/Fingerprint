@@ -2,6 +2,17 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.3.0 — 2026-12-09
+
+`/` opens in your language again. 4.2.0 made the address the only thing that names the language, so `/` was Russian for everyone, and a reader with an English or Uzbek browser had to find the menu first; the owner called that a regression. What the page checks and what it sends do not change.
+
+- **The language of `/`.** `/en/` and `/uz/` still always open in their language: a link opens the same for everyone who follows it. On `/` only, the page now opens in the language you picked in the menu earlier, else in the first language of your browser the page has (Russian, English, Uzbek); a browser with none of them stays on the Russian page. The move happens in the browser before the page is drawn, by the family's script `ds/v1/lang-init.js`; the server takes no part in it and learns nothing new. Crawlers and automated browsers are not moved: a search engine finds the Russian page at `/`.
+- **The page now keeps two things in your browser, not one:** `theme-preference` (the theme) and `lang-preference` (the language picked in the menu, written on the click by the family's `chrome.js`). Both stay in the browser's storage for this site: they are not cookies, are not sent to the server and are not part of any request. The browser's language list is read only to choose between `/`, `/en/` and `/uz/`. The key of 4.1.0 and earlier (`fp_lang`) stays gone and is not moved over.
+- **The `<head>` of `/en/` and `/uz/` is written by the family's code.** `functions/_lib/localePage.js` is deleted: its head rules and its Function are now `functions/_lib/locale-page.js`, a copy of the family kit's file pinned in `ds.json`; `functions/_lib/locales.js` keeps what only this page knows — the titles and descriptions and the rules of the body (heading, intro, menus, the footer line). The pages come out byte for byte as before.
+- **CI pieces come from `morgunovtech/ci`,** pinned to a commit: the `secrets` scan (gitleaks), the Dependabot auto-merge and the weekly sync of the family layer. The auto-merge now takes only updates Dependabot marks minor or patch — an update with no type waits for a human, where it used to merge.
+- The family layer's copies are synced to about-me-page v4.20.0: `chrome.js`, `theme-init.js`, `ds-lint`, `chrome-check` and the guide.
+- Version 4.3.0 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.3.0`). The Worker's code is unchanged; `/api/health` says the Worker's deployed version until its next hand deploy.
+
 ## 4.2.0 — 2026-12-09
 
 The language of the page is its address, as on every morgunov.tech page, and Uzbek gets an address of its own. What the page checks and what it sends do not change.

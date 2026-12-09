@@ -24,7 +24,7 @@ import { clientIp, rateLimit } from '../../functions/_lib/edge.js';
 
 // One version for the release: the same number as APP_VERSION in site/src/config.js,
 // worker/package.json and the top entry of CHANGELOG.md.
-const VERSION = '4.2.0';
+const VERSION = '4.3.0';
 // The longest ?target= the scan reads: room for a pasted address with its path and query.
 const MAX_TARGET_LENGTH = 2048;
 

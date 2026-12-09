@@ -7,16 +7,22 @@
        switch on. A plain script, not a module, so it runs before the stylesheets arrive. The file
        is the family's (https://s.morgunov.tech/ds/v1/theme-init.js): scripts/ds-sync.mjs keeps the
        copy and its ?v=, the content hash. -->
-  <script src="/ds/v1/theme-init.js?v=df0df637"></script>
+  <script src="/ds/v1/theme-init.js?v=c4e64a6b"></script>
   <title id="pageTitle">Fingerprint — кто и что узнаёт о вас, пока вы открываете сайт</title>
   <meta id="metaDescription" name="description" content="Шесть шагов от включения ноутбука до открытого сайта: кто и что узнаёт о вас на каждом, на ваших реальных данных, и что с этим делать." />
   <link rel="canonical" href="https://fprint.morgunov.tech/" />
   <!-- The address names the language: /en/ and /uz/ are the same page in English and in Uzbek
-       (functions/_lib/localePage.js). -->
+       (functions/en/index.js, functions/uz/index.js). -->
   <link rel="alternate" hreflang="ru" href="https://fprint.morgunov.tech/" />
   <link rel="alternate" hreflang="en" href="https://fprint.morgunov.tech/en/" />
   <link rel="alternate" hreflang="uz" href="https://fprint.morgunov.tech/uz/" />
   <link rel="alternate" hreflang="x-default" href="https://fprint.morgunov.tech/" />
+  <!-- The language of /, the family's script (https://s.morgunov.tech/ds/v1/lang-init.js, a copy
+       kept by scripts/ds-sync.mjs): on / only, it opens the page of the language picked in the
+       menu (the lang-preference key, written by ds/v1/chrome.js), else of the browser's first
+       language that has a hreflang line above. It reads those lines, so it comes after them, and
+       it is not deferred: the move happens before the Russian page is drawn. -->
+  <script data-cfasync="false" src="/ds/v1/lang-init.js?v=465e2063"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23d9531e'/><text x='16' y='23' font-family='monospace' font-size='20' text-anchor='middle' fill='%2314110d'>F</text></svg>" />
   <meta name="theme-color" content="#edeae5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
@@ -89,13 +95,14 @@
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=50fa198d" />
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=03b78c6e" />
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=998bd07f" />
-  <link rel="stylesheet" href="/assets/app.css?v=4.2.0" />
+  <link rel="stylesheet" href="/assets/app.css?v=4.3.0" />
 </head>
 <body class="v4-page">
 <!-- The family chrome of morgunov.tech (ds/v1/USAGE.md, "Service chrome"): the skip link, the bar
      with the service mark, the language and theme menus, the footer. The markup is the guide's
      (scripts/chrome-check.mjs compares it with the guide in CI); ds/v1/chrome.js runs the menus
-     and the theme, src/app.js puts the labels in the page's language. -->
+     and the theme and keeps the language picked in the menu (lang-preference), src/app.js puts
+     the labels in the page's language. -->
 <a href="#main" class="skip-link" id="skipLink">Перейти к основному содержимому</a>
 <div class="v4-root">
   <header class="v4-bar" id="top">
@@ -189,7 +196,7 @@
        the page's language; src/year.js sets the year from the visitor's clock (the number here is
        the fallback without JavaScript). -->
   <footer class="v4-foot">
-    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" id="buildMark" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.2.0</a></span>
+    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" id="buildMark" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.3.0</a></span>
     <span class="v4-foot-privacy" id="footerPrivacy">Всё считается в вашем браузере</span>
   </footer>
 </div>
@@ -197,8 +204,8 @@
 <!-- The family chrome's script: a copy of https://s.morgunov.tech/ds/v1/chrome.js kept on this
      origin (the page runs no script from another one) by scripts/ds-sync.mjs; ?v= is the content
      hash of the copy. -->
-<script defer src="/ds/v1/chrome.js?v=1730f2ec"></script>
-<script defer src="/src/year.js?v=4.2.0"></script>
-<script type="module" src="/src/app.js?v=4.2.0"></script>
+<script defer src="/ds/v1/chrome.js?v=ba57f476"></script>
+<script defer src="/src/year.js?v=4.3.0"></script>
+<script type="module" src="/src/app.js?v=4.3.0"></script>
 </body>
 </html>
