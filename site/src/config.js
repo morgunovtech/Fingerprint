@@ -1,7 +1,7 @@
 // Constants shared by the page modules. One version number names a release: the same string
 // lives in worker/src/index.js (VERSION), worker/package.json, the top entry of CHANGELOG.md and
 // the build mark in the footer of index.html and 404.html (a link to CHANGELOG.md on GitHub).
-export const APP_VERSION = '4.1.0';
+export const APP_VERSION = '4.2.0';
 
 export const PERSONAL_URL = 'https://s.morgunov.tech';
 export const CANONICAL_URL = 'https://fprint.morgunov.tech';
@@ -14,7 +14,7 @@ export const WORKER_API = 'https://fprint.morgunov.tech';
 export const LANGS = ['ru', 'en', 'uz'];
 export const LOCALES = { ru: 'ru-RU', en: 'en-US', uz: 'uz-UZ' };
 
-// The theme is the family chrome's: src/theme-init.js sets data-theme on <html> before first paint
-// and src/chrome.js (a copy of the design system's script) switches it and keeps the choice under
-// the theme-preference key. The key is per origin, so a theme picked here stays on this page.
-export const LANG_KEY = 'fp_lang';
+// The theme is the family chrome's: ds/v1/theme-init.js sets data-theme on <html> before first
+// paint and ds/v1/chrome.js switches it and keeps the choice under the theme-preference key (both
+// are copies of the design system's scripts). The key is per origin, so a theme picked here stays
+// on this page — and it is the only thing the page stores: the language is the address.

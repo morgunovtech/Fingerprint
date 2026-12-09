@@ -1,19 +1,19 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION, LANG_KEY } from './config.js?v=4.1.0';
-import { getEl, esc } from './dom.js?v=4.1.0';
-import { state, snapshot } from './state.js?v=4.1.0';
-import { I18N, textsFor } from './i18n/index.js?v=4.1.0';
-import { getSnapshot } from './signals.js?v=4.1.0';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.1.0';
-import { runTrackerTests } from './trackers.js?v=4.1.0';
-import { renderWalk } from './walk.js?v=4.1.0';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.1.0';
+import { APP_VERSION } from './config.js?v=4.2.0';
+import { getEl, esc } from './dom.js?v=4.2.0';
+import { state, snapshot } from './state.js?v=4.2.0';
+import { I18N, textsFor } from './i18n/index.js?v=4.2.0';
+import { getSnapshot } from './signals.js?v=4.2.0';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.2.0';
+import { runTrackerTests } from './trackers.js?v=4.2.0';
+import { renderWalk } from './walk.js?v=4.2.0';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.2.0';
 
 /* ---- The family chrome ---- */
 
 // The bar, the language and theme menus and the footer are the morgunov.tech chrome (ds/v1/USAGE.md
-// in about-me-page, "Service chrome"). src/chrome.js, a copy of the design system's script, opens
+// in about-me-page, "Service chrome"). ds/v1/chrome.js, a copy of the design system's script, opens
 // and closes the menus and owns the theme: data-theme and data-theme-preference on <html>, the
 // choice under the theme-preference key, the checked item of the theme menu. This module only puts
 // the chrome's words into the page's language, which changes in place, and switches the language.
@@ -38,33 +38,29 @@ export function labelChrome(t) {
 
 /* ---- Language ---- */
 
-// /en/ is the English page (functions/en/index.js gives it English link-preview tags), so the
-// address decides before a saved choice or the browser language.
-export function langFromPath() {
-  try { return /^\/en\/?$/.test(window.location.pathname) ? 'en' : null; } catch (_) { return null; }
+// The address names the language, the rule of every morgunov.tech page: / is Russian, /en/ English,
+// /uz/ Uzbek (functions/_lib/localePage.js serves the last two in their language to a reader that
+// runs no JavaScript). Nothing else decides: no stored choice, no look at the browser's language
+// list, no redirect — a link opens in the language its address says, for everyone.
+export function languageOfAddress(pathname) {
+  const match = /^\/(en|uz)(?:\/|$)/.exec(String(pathname || ''));
+  return match ? match[1] : 'ru';
 }
 
-// After an explicit choice the address follows it between / and /en/, so a copied or shared link
-// opens with the preview in the language on screen.
+export function langFromPath() {
+  try { return languageOfAddress(window.location.pathname); } catch (_) { return 'ru'; }
+}
+
+// A choice in the menu re-renders the page in place — the walk and a finished network check stay —
+// and the address moves to that language's page, so a copied or shared link opens in the language
+// on screen.
 export function syncLangPath(lang) {
   try {
     const { pathname, search, hash } = window.location;
-    if (!/^\/(en\/?)?$/.test(pathname)) return;
-    const next = lang === 'en' ? '/en/' : '/';
+    if (!/^\/((en|uz)\/?)?$/.test(pathname)) return;
+    const next = lang === 'en' || lang === 'uz' ? `/${lang}/` : '/';
     if (next !== pathname) window.history.replaceState(null, '', next + search + hash);
   } catch (_) { /* ignore */ }
-}
-
-export function detectLang() {
-  const fromPath = langFromPath();
-  if (fromPath) return fromPath;
-  try {
-    const saved = localStorage.getItem(LANG_KEY);
-    if (saved && I18N[saved]) return saved;
-    const n = navigator.language || 'ru';
-    for (const code of ['ru', 'en', 'uz']) if (n.startsWith(code)) return code;
-  } catch (_) { /* ignore */ }
-  return 'ru';
 }
 
 function applyMeta(t) {
@@ -171,9 +167,9 @@ export async function handleNetworkCheck() {
 
 /* ---- Start ---- */
 
-// The Russian intro as the markup holds it. On / it is the intro block itself; /en/ arrives with the
-// English intro and the Russian one kept in a <template lang="ru"> at the start of the block
-// (functions/en/index.js), so that a reader without JavaScript gets English there.
+// The Russian intro as the markup holds it. On / it is the intro block itself; /en/ and /uz/ arrive
+// with their own intro and the Russian one kept in a <template lang="ru"> at the start of the block
+// (functions/_lib/localePage.js), so that a reader without JavaScript gets the page's language there.
 export function russianIntro(html) {
   const kept = String(html || '').match(/^<template lang="ru">([\s\S]*?)<\/template>/);
   return kept ? kept[1] : String(html || '');
@@ -182,18 +178,15 @@ export function russianIntro(html) {
 export function initApp() {
   // The Russian intro is the one in the markup; the strings table reads it once from there.
   I18N.ru.introRichHtml = russianIntro(getEl('introText')?.innerHTML);
-  const lang = detectLang();
-  // Opening /en/ is not a choice: the saved language stays for the next visit to /.
-  if (!langFromPath()) { try { localStorage.setItem(LANG_KEY, lang); } catch (_) { /* ignore */ } }
+  const lang = langFromPath();
 
-  // The language switches in place: the items for / and /en/ are links, but the page re-renders
-  // instead of loading again, and the address follows. src/chrome.js closes the menu.
+  // The language switches in place: the items are links to /, /en/ and /uz/, but the page
+  // re-renders instead of loading again, and the address follows. ds/v1/chrome.js closes the menu.
   getEl('lang-menu')?.querySelectorAll('[data-lang]').forEach(item => {
     item.addEventListener('click', event => {
       event.preventDefault();
       const value = item.dataset.lang;
       if (!value) return;
-      try { localStorage.setItem(LANG_KEY, value); } catch (_) { /* ignore */ }
       syncLangPath(value);
       render(value).catch(e => console.error(e));
     });

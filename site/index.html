@@ -4,14 +4,18 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <!-- The theme before first paint: data-theme on <html>, the attribute the design system's tokens
-       switch on. A plain script, not a module, so it runs before the stylesheets arrive. -->
-  <script src="/src/theme-init.js?v=4.1.0"></script>
+       switch on. A plain script, not a module, so it runs before the stylesheets arrive. The file
+       is the family's (https://s.morgunov.tech/ds/v1/theme-init.js): scripts/ds-sync.mjs keeps the
+       copy and its ?v=, the content hash. -->
+  <script src="/ds/v1/theme-init.js?v=df0df637"></script>
   <title id="pageTitle">Fingerprint — кто и что узнаёт о вас, пока вы открываете сайт</title>
   <meta id="metaDescription" name="description" content="Шесть шагов от включения ноутбука до открытого сайта: кто и что узнаёт о вас на каждом, на ваших реальных данных, и что с этим делать." />
   <link rel="canonical" href="https://fprint.morgunov.tech/" />
-  <!-- /en/ is the same page with English link-preview tags (functions/en/index.js). -->
+  <!-- The address names the language: /en/ and /uz/ are the same page in English and in Uzbek
+       (functions/_lib/localePage.js). -->
   <link rel="alternate" hreflang="ru" href="https://fprint.morgunov.tech/" />
   <link rel="alternate" hreflang="en" href="https://fprint.morgunov.tech/en/" />
+  <link rel="alternate" hreflang="uz" href="https://fprint.morgunov.tech/uz/" />
   <link rel="alternate" hreflang="x-default" href="https://fprint.morgunov.tech/" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23d9531e'/><text x='16' y='23' font-family='monospace' font-size='20' text-anchor='middle' fill='%2314110d'>F</text></svg>" />
   <meta name="theme-color" content="#edeae5" media="(prefers-color-scheme: light)" />
@@ -30,6 +34,7 @@
   <meta property="og:image:alt" content="Fingerprint by morgunov.tech — кто и что узнаёт о вас, пока вы открываете сайт" />
   <meta property="og:locale" content="ru_RU" />
   <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:locale:alternate" content="uz_UZ" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta id="twTitle" name="twitter:title" content="Fingerprint — кто и что узнаёт о вас, пока вы открываете сайт" />
   <meta id="twDescription" name="twitter:description" content="Шесть шагов от включения ноутбука до открытого сайта: кто и что узнаёт о вас на каждом, на ваших реальных данных, и что с этим делать." />
@@ -84,12 +89,13 @@
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=50fa198d" />
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=03b78c6e" />
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=998bd07f" />
-  <link rel="stylesheet" href="/assets/app.css?v=4.1.0" />
+  <link rel="stylesheet" href="/assets/app.css?v=4.2.0" />
 </head>
 <body class="v4-page">
 <!-- The family chrome of morgunov.tech (ds/v1/USAGE.md, "Service chrome"): the skip link, the bar
-     with the service mark, the language and theme menus, the footer. The markup is the guide's;
-     src/chrome.js runs the menus and the theme, src/app.js puts the labels in the page's language. -->
+     with the service mark, the language and theme menus, the footer. The markup is the guide's
+     (scripts/chrome-check.mjs compares it with the guide in CI); ds/v1/chrome.js runs the menus
+     and the theme, src/app.js puts the labels in the page's language. -->
 <a href="#main" class="skip-link" id="skipLink">Перейти к основному содержимому</a>
 <div class="v4-root">
   <header class="v4-bar" id="top">
@@ -98,11 +104,11 @@
       <div class="v4-dropdown v4-lang">
         <button class="v4-bar-btn v4-lang-btn" type="button" aria-haspopup="menu" aria-controls="lang-menu" id="lang-toggle" aria-label="RU — сменить язык"><span id="langCode">RU</span><svg class="v4-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
         <div class="v4-menu" id="lang-menu" role="menu" aria-labelledby="lang-toggle">
-          <!-- / and /en/ are pages, so their items are links (src/app.js switches in place);
-               Uzbek has no address of its own, so its item is a button. -->
+          <!-- Every language is a page (/, /en/, /uz/), so every item is a link; src/app.js
+               switches in place and moves the address. -->
           <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="true" href="/" hreflang="ru" lang="ru" data-lang="ru">Русский</a>
           <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/en/" hreflang="en" lang="en" data-lang="en">English</a>
-          <button class="v4-menu-item v4-lang-link" type="button" role="menuitemradio" aria-checked="false" lang="uz" data-lang="uz">Oʻzbekcha</button>
+          <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/uz/" hreflang="uz" lang="uz" data-lang="uz">Oʻzbekcha</a>
         </div>
       </div>
       <div class="v4-dropdown v4-theme">
@@ -183,15 +189,16 @@
        the page's language; src/year.js sets the year from the visitor's clock (the number here is
        the fallback without JavaScript). -->
   <footer class="v4-foot">
-    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" id="buildMark" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.1.0</a></span>
+    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" id="buildMark" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.2.0</a></span>
     <span class="v4-foot-privacy" id="footerPrivacy">Всё считается в вашем браузере</span>
   </footer>
 </div>
 
 <!-- The family chrome's script: a copy of https://s.morgunov.tech/ds/v1/chrome.js kept on this
-     origin (the page runs no script from another one); ?v= is the content hash of the copy. -->
-<script defer src="/src/chrome.js?v=1730f2ec"></script>
-<script defer src="/src/year.js?v=4.1.0"></script>
-<script type="module" src="/src/app.js?v=4.1.0"></script>
+     origin (the page runs no script from another one) by scripts/ds-sync.mjs; ?v= is the content
+     hash of the copy. -->
+<script defer src="/ds/v1/chrome.js?v=1730f2ec"></script>
+<script defer src="/src/year.js?v=4.2.0"></script>
+<script type="module" src="/src/app.js?v=4.2.0"></script>
 </body>
 </html>

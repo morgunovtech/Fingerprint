@@ -2,6 +2,18 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.2.0 — 2026-12-09
+
+The language of the page is its address, as on every morgunov.tech page, and Uzbek gets an address of its own. What the page checks and what it sends do not change.
+
+- **`/uz/`.** Uzbek was a choice the page remembered; it is now a page: https://fprint.morgunov.tech/uz/ is served in Uzbek — title, description, link-preview tags, heading, intro, menus and the footer line — to a reader, a search engine or an assistant that runs no script. It is in the sitemap, in `llms.txt` and among the `hreflang` alternates. Its link preview shows the English card: the card is drawn in Russian and English only.
+- **The address names the language, and nothing else does.** `/` is Russian, `/en/` English, `/uz/` Uzbek. The page no longer stores a language choice (`fp_lang` in the browser's storage is not read and not written) and no longer reads the browser's language list, so a link opens in the same language for everyone who follows it. Until now `/` opened in the language saved earlier or in the browser's. Every item of the language menu is a link to that language's page; the walk and a finished network check stay on screen when you switch.
+- **The 404 page has the language menu** and marks the language of the address in it: `/en/…` English, `/uz/…` Uzbek. The page itself says the same thing in three languages, each line marked with its own.
+- **The theme script is the family's.** `theme-preference` is the only key the page stores. The key the page used before 3.1.0 (`fp_theme`) is no longer moved over: a theme chosen back then and never since is `auto` again.
+- **`X-Build` is the seven digits of the commit**, not all forty — the mark every morgunov.tech page answers with.
+- **One layer for the family.** The chrome's scripts, the server helpers (technical-host redirect, `X-Build`, the rate limit's bookkeeping) and three checks are copies of the files of https://s.morgunov.tech, pinned by hash in `ds.json`: `scripts/ds-sync.mjs --check`, `scripts/ds-lint.mjs` and `scripts/chrome-check.mjs` run in CI, and a weekly workflow opens a PR when the origin changes. The `/en/` Function became `functions/_lib/localePage.js`, which serves both `/en/` and `/uz/`.
+- Version 4.2.0 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.2.0`). The Worker's rate limit now goes through the shared helper with the same numbers (60 requests a minute per address); `/api/health` says the Worker's deployed version until its next hand deploy.
+
 ## 4.1.0 — 2026-12-09
 
 AI assistants get the page's own explanations in one file. The page itself, what it checks and what it sends do not change.

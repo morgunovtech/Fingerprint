@@ -20,10 +20,11 @@
 import { collectFingerprint, cleanTarget, isScannableHost } from './collector.js';
 import { buildWhoami, whoamiText } from './whoami.js';
 import { failure } from './log.js';
+import { clientIp, rateLimit } from '../../functions/_lib/edge.js';
 
 // One version for the release: the same number as APP_VERSION in site/src/config.js,
 // worker/package.json and the top entry of CHANGELOG.md.
-const VERSION = '4.1.0';
+const VERSION = '4.2.0';
 // The longest ?target= the scan reads: room for a pasted address with its path and query.
 const MAX_TARGET_LENGTH = 2048;
 
@@ -105,13 +106,11 @@ function randomBytes(size) {
 
 /* ---- Rate limit: a per-IP counter in KV that expires after a minute ---- */
 
+// The counter and the address it is kept under are the family's (functions/_lib/edge.js, a copy of
+// https://s.morgunov.tech/kit/v1/edge.js): the key is the address Cloudflare saw the request come
+// from, never a header the caller chooses.
 async function rateLimited(request, env, ctx) {
-  if (!env.CACHE) return false;
-  const key = `rl:${request.headers.get('cf-connecting-ip') || '0.0.0.0'}`;
-  const count = Number.parseInt((await env.CACHE.get(key)) || '0', 10);
-  if (count >= RATE_LIMIT_PER_MINUTE) return true;
-  ctx.waitUntil(env.CACHE.put(key, String(count + 1), { expirationTtl: 60 }));
-  return false;
+  return !(await rateLimit(env.CACHE, `rl:${clientIp(request)}`, RATE_LIMIT_PER_MINUTE, 60, promise => ctx.waitUntil(promise)));
 }
 
 const api = {
