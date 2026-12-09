@@ -40,17 +40,30 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   assert.match(head, /<meta name="yandex-verification" content="33eb7fdb9bb757df" \/>/);
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(blocks.length, 1, 'one JSON-LD block');
-  // The page's scripts are its own files: the theme before first paint, the family chrome, the
-  // footer's year and the module entry point; no inline code, no script from another origin. ds/v1/theme-init.js and
-  // ds/v1/chrome.js are copies of the files of https://s.morgunov.tech/ds/v1/, named by the content
-  // hash the design system gives a file (the first eight hex digits of its SHA-1), so a copy that
-  // drifted fails here; scripts/ds-sync.mjs --check (CI) holds every copy to ds.json.
+  // The page's scripts are its own files: the theme before first paint, the language of /, the
+  // family chrome, the footer's year and the module entry point; no inline code, no script from
+  // another origin. ds/v1/theme-init.js, ds/v1/lang-init.js and ds/v1/chrome.js are copies of the
+  // files of https://s.morgunov.tech/ds/v1/, named by the content hash the design system gives a
+  // file (the first eight hex digits of its SHA-1), so a copy that drifted fails here;
+  // scripts/ds-sync.mjs --check (CI) holds every copy to ds.json.
   const hashOf = rel => createHash('sha1').update(fs.readFileSync(path.join(SITE, rel))).digest('hex').slice(0, 8);
   const themeScript = `<script src="/ds/v1/theme-init.js?v=${hashOf('ds/v1/theme-init.js')}">`;
+  const langScript = `<script data-cfasync="false" src="/ds/v1/lang-init.js?v=${hashOf('ds/v1/lang-init.js')}">`;
   const chromeScript = `<script defer src="/ds/v1/chrome.js?v=${hashOf('ds/v1/chrome.js')}">`;
   const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]);
   const yearScript = `<script defer src="/src/year.js?v=${APP_VERSION}">`;
-  assert.deepEqual(scripts, [themeScript, '<script type="application/ld+json">', chromeScript, yearScript, `<script type="module" src="/src/app.js?v=${APP_VERSION}">`], scripts.join(' '));
+  assert.deepEqual(scripts, [themeScript, langScript, '<script type="application/ld+json">', chromeScript, yearScript, `<script type="module" src="/src/app.js?v=${APP_VERSION}">`], scripts.join(' '));
+  // lang-init.js reads the page's hreflang lines, so it stands after the last of them, in the
+  // <head>, and is not deferred; ds.json pins the copy, with no place of its own (site/ds/v1/).
+  assert.ok(head.includes(langScript), 'lang-init.js is in the <head>');
+  assert.ok(head.indexOf(langScript) > head.lastIndexOf('<link rel="alternate" hreflang='), 'lang-init.js comes after the hreflang lines');
+  {
+    const manifest = JSON.parse(read('ds.json'));
+    assert.equal(manifest.files['ds/v1/lang-init.js'], hashOf('ds/v1/lang-init.js'), 'ds.json pins lang-init.js');
+    assert.ok(!('ds/v1/lang-init.js' in manifest.paths), 'lang-init.js lives at the layer\'s own place');
+    assert.equal(manifest.paths['kit/v1/locale-page.js'], 'functions/_lib/locale-page.js');
+    assert.ok(manifest.pages.includes('site/index.html'), 'ds-sync keeps the pins of index.html');
+  }
   assert.ok(read('site/ds/v1/chrome.js').startsWith('/* morgunov.tech design system — v1 — chrome.js'), 'ds/v1/chrome.js is the design system\'s file');
   // The morgunov.tech design system from its origin, fonts → tokens → base → components, pinned by
   // content hash, then the page's own stylesheet; 404.html links the same four files with the same hashes.
@@ -61,6 +74,7 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   assert.deepEqual([...notFound.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)].map(m => m[1]), sheets.slice(0, 4), '404.html: the same design-system files');
   assert.ok(notFound.includes(`${themeScript}</script>`), '404.html loads the same theme-init.js');
   assert.ok(notFound.includes(`${chromeScript}</script>`), '404.html runs the same chrome script');
+  // 404.html is never the page at /: it has no lang-init.js.
   assert.deepEqual([...notFound.matchAll(/<script\b[^>]*>/g)].map(m => m[0]), [themeScript, `<script src="/src/lang-404.js?v=${APP_VERSION}">`, chromeScript, yearScript], '404.html: its scripts');
 
   // The family chrome (ds/v1/USAGE.md in about-me-page, "Service chrome"): every part is in the
@@ -600,7 +614,14 @@ const waitFor = async (cond, label) => {
       assert.ok(head.includes(`<link rel="alternate" hreflang="${code}" href="https://fprint.morgunov.tech/${address}" />`), `hreflang ${code}`);
     }
     assert.deepEqual([...head.matchAll(/<meta property="og:locale:alternate" content="([^"]+)" \/>/g)].map(m => m[1]), ['en_US', 'uz_UZ']);
-    const { localePage, localeStrings, LOCALES } = await import(moduleUrl('./functions/_lib/localePage.js'));
+    // The <head> of a language page is the family's (functions/_lib/locale-page.js, the kit's copy);
+    // functions/_lib/locales.js holds what only this page knows: LOCALES and the rules of the body.
+    const { localePage, rewrite } = await import(moduleUrl('./functions/_lib/locale-page.js'));
+    const { LOCALES, bodyRules, localeStrings, rulesOf } = await import(moduleUrl('./functions/_lib/locales.js'));
+    const { SITE: siteAddress } = await import(moduleUrl('./functions/_middleware.js'));
+    assert.ok(!fs.existsSync(path.join(__dirname, 'functions/_lib/localePage.js')), 'the page keeps no head rewriting of its own');
+    // The pages as the Functions must serve them, compared with their answers further down.
+    const fullPages = {};
     const { I18N } = await import(moduleUrl('./site/src/i18n/index.js'));
     // TofsDevOps counts a <title> over 70 characters as an obstacle in search (it was 80 with « — morgunov.tech»).
     for (const code of ['ru', 'en', 'uz']) assert.ok(I18N[code].meta.title.length <= 70, `${code} title ≤ 70: ${I18N[code].meta.title.length}`);
@@ -609,8 +630,10 @@ const waitFor = async (cond, label) => {
     for (const lang of Object.keys(LOCALES)) {
       const L = LOCALES[lang];
       const where = `/${lang}/`;
-      const { html: page, missing } = localePage(html, lang);
-      assert.deepEqual(missing, [], `${where}: functions/_lib/localePage.js could not find these tags in site/index.html`);
+      assert.equal(L.lang, lang);
+      assert.equal(L.site, siteAddress, `${where}: the site of the page is the one the middleware names`);
+      const { html: page, missing } = localePage(html, L);
+      assert.deepEqual(missing, [], `${where}: functions/_lib/locale-page.js could not find these tags in site/index.html`);
       const pageHead = page.slice(0, page.indexOf('</head>'));
       assert.ok(pageHead.includes(`<html lang="${lang}">`), `${where}: <html lang>`);
       // The <title> is rewritten too: search engines and readers without JavaScript never see the
@@ -652,15 +675,21 @@ const waitFor = async (cond, label) => {
       // The body: the words come from site/src/i18n/<lang>.js itself, read as source text by the
       // Function (it cannot import the module). localeStrings() must read exactly what the module exports.
       const strings = localeStrings(read(`site/src/i18n/${lang}.js`));
-      assert.ok(strings, `functions/_lib/localePage.js could not read the strings of site/src/i18n/${lang}.js`);
+      assert.ok(strings, `functions/_lib/locales.js could not read the strings of site/src/i18n/${lang}.js`);
       assert.deepEqual(strings, {
         skip: I18N[lang].chrome.skip, changeLanguage: I18N[lang].chrome.changeLanguage, changeTheme: I18N[lang].chrome.changeTheme,
         modes: I18N[lang].theme.modes, introTitle: I18N[lang].introTitle, introRichHtml: I18N[lang].introRichHtml,
         footerPrivacy: I18N[lang].footerPrivacy
       });
-      const { html: full, missing: bodyMissing } = localePage(html, lang, strings);
-      assert.deepEqual(bodyMissing, [], `${where}: functions/_lib/localePage.js could not find these parts of the body in site/index.html`);
+      const { html: full, missing: bodyMissing } = localePage(html, L, bodyRules(lang, strings));
+      assert.deepEqual(bodyMissing, [], `${where}: these tags of the head or parts of the body were not found in site/index.html`);
       assert.equal(full.slice(0, full.indexOf('</head>')), pageHead, 'the head is the same with or without the body strings');
+      // The page's own rules are the body's only: alone, they find every part and leave the head as it is.
+      const bodyOnly = rewrite(html, bodyRules(lang, strings));
+      assert.deepEqual(bodyOnly.missing, [], `${where}: functions/_lib/locales.js could not find these parts of the body in site/index.html`);
+      assert.equal(bodyOnly.html.slice(0, bodyOnly.html.indexOf('</head>')), head, `${where}: the page's own rules do not touch the head`);
+      assert.equal(bodyOnly.html.slice(bodyOnly.html.indexOf('</head>')), full.slice(full.indexOf('</head>')));
+      fullPages[lang] = full;
       assert.ok(full.includes(`<h1 id="introTitle" class="intro-title">${I18N[lang].introTitle}</h1>`), `${where}: the heading`);
       assert.ok(full.includes(`<a href="#main" class="skip-link" id="skipLink">${I18N[lang].chrome.skip}</a>`), `${where}: the skip link`);
       assert.ok(full.includes(`<span id="langCode">${lang.toUpperCase()}</span>`), `${where}: the language button says ${lang.toUpperCase()}`);
@@ -678,17 +707,32 @@ const waitFor = async (cond, label) => {
       assert.ok(introBlock.endsWith(I18N[lang].introRichHtml), `${where}: the intro of the language is the visible one`);
       if (lang === 'en') enIntroBlock = introBlock;
     }
-    // The two Functions are one line each over the shared module, and /<lang> moves to /<lang>/.
+    // The two Functions are one line each over the kit's pageIn (pageOf in functions/_lib/locales.js),
+    // and /<lang> moves to /<lang>/.
     for (const lang of Object.keys(LOCALES)) {
       const { onRequest: page } = await import(moduleUrl(`./functions/${lang}/index.js`));
       const bare = await page({ request: new Request(`https://fprint.morgunov.tech/${lang}?a=1`), env: {}, next: async () => new Response('next') });
       assert.equal(bare.status, 301);
       assert.equal(bare.headers.get('Location'), `https://fprint.morgunov.tech/${lang}/?a=1`);
-      const assets = { fetch: async url => new Response(new URL(url).pathname === '/' ? html : read(`site${new URL(url).pathname}`), { headers: { 'Content-Type': 'text/html', ETag: '"x"' } }) };
+      const asked = [];
+      const assets = { fetch: async url => { asked.push(new URL(url).pathname); return new Response(new URL(url).pathname === '/' ? html : read(`site${new URL(url).pathname}`), { headers: { 'Content-Type': 'text/html', ETag: '"x"' } }); } };
       const served = await page({ request: new Request(`https://fprint.morgunov.tech/${lang}/`), env: { ASSETS: assets }, next: async () => new Response('next') });
       assert.equal(served.headers.get('ETag'), null, 'the rewritten page does not carry the ETag of the Russian one');
-      assert.ok((await served.text()).includes(`<html lang="${lang}">`), `/${lang}/ is served in its language`);
+      assert.equal(served.headers.get('Content-Type'), 'text/html');
+      // The whole page: the kit's head and this page's body, nothing left unfound.
+      assert.equal(await served.text(), fullPages[lang], `/${lang}/ is served in its language, head and body`);
+      assert.deepEqual(asked.toSorted((a, b) => a.localeCompare(b)), ['/', `/src/i18n/${lang}.js`], 'the page and the strings of its language come from the site\'s own assets');
       assert.equal(await (await page({ request: new Request(`https://fprint.morgunov.tech/${lang}/`, { method: 'POST' }), env: {}, next: async () => new Response('next') })).text(), 'next', 'only GET and HEAD are rewritten');
+      // The strings module did not arrive, or the request for it failed: the head of the language
+      // over the Russian body, not a broken page.
+      const url = new URL(`https://fprint.morgunov.tech/${lang}/`);
+      assert.equal(await rulesOf({ env: { ASSETS: { fetch: async () => new Response('', { status: 404 }) } }, url, lang }), null);
+      assert.equal(await rulesOf({ env: { ASSETS: { fetch: async () => new Response('export default {};') } }, url, lang }), null);
+      for (const failing of [async () => new Response('', { status: 404 }), async () => { throw new Error('no assets'); }]) {
+        const partial = { fetch: async address => (new URL(address).pathname === '/' ? new Response(html) : failing()) };
+        const headOnly = await (await page({ request: new Request(url), env: { ASSETS: partial }, next: async () => new Response('next') })).text();
+        assert.equal(headOnly, localePage(html, LOCALES[lang]).html, `/${lang}/ without its strings keeps the Russian body`);
+      }
     }
   }
 
@@ -1235,15 +1279,19 @@ const waitFor = async (cond, label) => {
   // page's language, and writes nothing else into it.
   assert.equal(elements.get('buildMark').textContent, `v${APP_VERSION}`);
   assert.equal(elements.get('footerPrivacy').textContent, 'Всё считается в вашем браузере');
-  // A language item switches in place: the link is not followed, and nothing is stored — the
-  // address is where the language lives.
+  // A language item switches in place: the link is not followed. The page's own modules store
+  // nothing: the choice is kept by the family's ds/v1/chrome.js (lang-preference, written from its
+  // listener on the document — it is not loaded here), so the click must go on up to it.
   let followed = true;
-  (langOptions[1].listeners.click || []).forEach(cb => cb({ type: 'click', preventDefault() { followed = false; }, target: langOptions[1], currentTarget: langOptions[1] }));
+  let stopped = false;
+  const stop = () => { stopped = true; };
+  (langOptions[1].listeners.click || []).forEach(cb => cb({ type: 'click', preventDefault() { followed = false; }, stopPropagation: stop, stopImmediatePropagation: stop, target: langOptions[1], currentTarget: langOptions[1] }));
   await settle();
   assert.equal(followed, false, 'the language link is handled in place');
+  assert.equal(stopped, false, 'the click still reaches chrome.js, which keeps the choice');
   assert.equal(documentElement.lang, 'en');
   assert.deepEqual(checkedLang(), ['en']);
-  assert.equal(localStore.has('fp_lang'), false, 'the language is not stored');
+  assert.deepEqual([...localStore.keys()].filter(key => /lang/i.test(key)), [], 'the page\'s own modules store no language: neither the old key nor a second copy of the family\'s');
   assert.equal(elements.get('footerPrivacy').textContent, 'Everything is computed in your browser');
   langOptions[0].click();
   await settle();
@@ -1289,9 +1337,11 @@ const waitFor = async (cond, label) => {
   assert.deepEqual(themeOptions.map(b => b.textContent), ['Yorugʻ', 'Qorongʻi', 'Avto', 'Yuqori kontrast']);
   assert.equal(titles()[0], 'Siz noutbukni ochdingiz');
 
-  // The address names the language — nothing else does: not a stored choice (the key the page
-  // kept until 4.2.0 is ignored), not the browser's language list. A language picked in the menu
-  // moves the address to that language's page, so a shared link opens in the language on screen.
+  // For the page's own modules the address names the language and nothing else does: not a
+  // stored choice (the key the page kept until 4.2.0 is ignored, and lang-preference is the
+  // family's — read by ds/v1/lang-init.js before the page starts, never here), not the browser's
+  // language list. A language picked in the menu moves the address to that language's page, so a
+  // shared link opens in the language on screen.
   {
     assert.deepEqual(['/', '/en/', '/en', '/uz/', '/uz', '/en/x', '/english', '/uzbek/', '/ru/', '', undefined].map(address => app.languageOfAddress(address)), ['ru', 'en', 'en', 'uz', 'uz', 'en', 'ru', 'ru', 'ru', 'ru', 'ru']);
     const realLocation = windowStub.location;
@@ -1299,6 +1349,7 @@ const waitFor = async (cond, label) => {
     const replaced = [];
     windowStub.history = { replaceState: (_, __, url) => replaced.push(url) };
     localStore.set('fp_lang', 'en');
+    localStore.set('lang-preference', 'en');
     navigatorStub.language = 'uz-UZ';
     windowStub.location = { origin: 'https://fprint.morgunov.tech', pathname: '/', search: '?x=1', hash: '' };
     assert.equal(app.langFromPath(), 'ru', '/ is Russian whatever was saved and whatever the browser speaks');
@@ -1318,9 +1369,61 @@ const waitFor = async (cond, label) => {
     windowStub.history = { replaceState: () => {} };
     navigatorStub.language = realLanguage;
     localStore.delete('fp_lang');
+    localStore.delete('lang-preference');
+    // One rule for the language of /, the family's: app.js keeps no key, reads no browser
+    // language, moves to no other address and does not stop the click chrome.js listens for.
     const appSource = read('site/src/app.js');
-    for (const gone of ['navigator.language', 'localStorage', 'LANG_KEY', 'fp_lang']) assert.ok(!appSource.includes(gone), `app.js: ${gone}`);
-    assert.ok(!read('site/src/config.js').includes('fp_lang'), 'config.js names no language key');
+    for (const gone of ['navigator.language', 'localStorage', 'LANG_KEY', 'fp_lang', 'location.replace', 'location.assign', 'location.href', 'stopPropagation', 'stopImmediatePropagation']) assert.ok(!appSource.includes(gone), `app.js: ${gone}`);
+    assert.ok(!read('site/src/config.js').includes('fp_lang'), 'config.js names no language key of the page\'s own');
+  }
+
+  // The language of /: the family's ds/v1/lang-init.js (its own tests are at the origin), run
+  // here over this page's hreflang lines. On / it opens the page of the language picked in the
+  // menu, else of the browser's first language the page has; /en/ and /uz/ open as their address
+  // says; a driven browser and a crawler stay where they are. The menu's side of it is
+  // ds/v1/chrome.js: every item of both pages is an a.v4-lang-link with the hreflang it stores.
+  {
+    const links = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)" \/>/g)].map(m => ({ getAttribute: name => ({ hreflang: m[1], href: m[2] })[name] }));
+    assert.equal(links.length, 4);
+    const moved = ({ pathname = '/', search = '', hash = '', stored = null, languages = [], language = '', webdriver = false, userAgent = 'Mozilla/5.0 (Macintosh) Safari/605.1.15', storage = true }) => {
+      let to = null;
+      runScript('site/ds/v1/lang-init.js', {
+        URL,
+        location: { pathname, search, hash, href: `https://fprint.morgunov.tech${pathname}${search}${hash}`, replace: address => { to = address; } },
+        navigator: { languages, language, webdriver, userAgent },
+        document: { documentElement: { lang: 'ru' }, querySelectorAll: selector => (selector === 'link[rel="alternate"][hreflang]' ? links : []) },
+        localStorage: { getItem: key => { if (!storage) throw new Error('storage is off'); return key === 'lang-preference' ? stored : null; }, setItem() { throw new Error('lang-init.js writes nothing'); } }
+      });
+      return to;
+    };
+    assert.equal(moved({ stored: 'en', languages: ['uz-UZ'] }), '/en/', 'the language picked in the menu comes first');
+    assert.equal(moved({ stored: 'uz' }), '/uz/');
+    assert.equal(moved({ languages: ['uz-UZ', 'ru'] }), '/uz/', 'else the first language of the browser the page has');
+    assert.equal(moved({ languages: ['de-DE', 'en-GB'], search: '?x=1', hash: '#step-3' }), '/en/?x=1#step-3', 'the query and the anchor come along');
+    assert.equal(moved({ language: 'en-US' }), '/en/');
+    assert.equal(moved({ stored: 'ru', languages: ['en-US'] }), null, 'Russian picked in the menu keeps / Russian');
+    assert.equal(moved({ languages: ['ru-RU', 'en'] }), null);
+    assert.equal(moved({ languages: ['de-DE'] }), null, 'a language the page does not have stays on /');
+    assert.equal(moved({ stored: 'de', languages: ['fr'] }), null);
+    assert.equal(moved({ languages: ['en-US'], storage: false }), '/en/', 'storage switched off: the browser\'s language still counts');
+    assert.equal(moved({ pathname: '/en/', stored: 'uz', languages: ['uz'] }), null, '/en/ opens in English for everyone');
+    assert.equal(moved({ pathname: '/uz/', stored: 'en' }), null);
+    assert.equal(moved({ pathname: '/nope', stored: 'en' }), null);
+    assert.equal(moved({ stored: 'en', webdriver: true }), null, 'a driven browser is not moved');
+    assert.equal(moved({ languages: ['en-US'], userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }), null, 'a crawler finds the Russian page at /');
+    const chromeSource = read('site/ds/v1/chrome.js');
+    assert.ok(chromeSource.includes("closest('a.v4-lang-link[hreflang]')") && chromeSource.includes("localStorage.setItem('lang-preference'"), 'chrome.js keeps the language of a clicked menu link');
+    for (const [file, page] of [['site/index.html', html], ['site/404.html', read('site/404.html')]]) {
+      const items = [...page.matchAll(/<a class="([^"]*)" role="menuitemradio"[^>]*? hreflang="([a-z]+)"/g)].map(m => [m[1].split(' ').includes('v4-lang-link'), m[2]]);
+      assert.deepEqual(items, [[true, 'ru'], [true, 'en'], [true, 'uz']], `${file}: the language menu's items`);
+    }
+    // The two keys the page keeps are the family's (theme-preference, lang-preference). The only
+    // write of the page's own modules is the storage probe of signals.js, which removes its key
+    // (__fp__) at once: after a whole start-up and a language switch nothing of the page's is left.
+    const writers = fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js') && /\.setItem\(|document\.cookie\s*=/.test(read(`site/src/${f}`)));
+    assert.deepEqual(writers, ['signals.js'], 'only the storage probe writes');
+    assert.match(read('site/src/signals.js'), /window\[type\]\.setItem\(x, x\);\n\s*const ok = [^\n]+\n\s*window\[type\]\.removeItem\(x\);/, 'the probe removes its key');
+    assert.deepEqual([...localStore.keys()], [], 'nothing of the page\'s own stays in localStorage');
   }
 
   // 404.html says the same thing in three languages, so the document stays Russian; the script
