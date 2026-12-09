@@ -12,8 +12,8 @@ const vm = require('node:vm');
 const SITE = path.join(__dirname, 'site');
 const read = rel => fs.readFileSync(path.join(__dirname, rel), 'utf8');
 // A plain script of the page (no module), run with the globals it reads; the file name keeps
-// its lines in the coverage report.
-const runScript = (rel, globals) => vm.runInNewContext(read(rel), globals, { filename: path.join(__dirname, rel) });
+// its lines in the coverage report. The text is a file of this repository, never input.
+const runScript = (rel, globals) => vm.runInNewContext(read(rel), globals, { filename: path.join(__dirname, rel) }); // NOSONAR(S1523)
 // The release number, read from the source so the static checks can use it before any module loads.
 const APP_VERSION = read('site/src/config.js').match(/export const APP_VERSION = '([^']+)';/)[1];
 // The page's modules are imported the way the page imports them, with ?v=<release>: Node keeps one
