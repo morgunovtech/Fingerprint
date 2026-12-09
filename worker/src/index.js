@@ -10,7 +10,7 @@
  *   GET  /api/whoami                     — what the server sees about the caller, as JSON; the page's own call counts a check
  *   GET  /api/check                      — the same, as plain text unless Accept asks for JSON
  *   GET  /api/stats                      — anonymous aggregate counters, filled by the page's calls of /api/whoami
- *   GET  /api/health                     — status and VERSION
+ *   GET  /api/health                     — status and VERSION; answered before the rate limit, with no KV call
  *   GET  /api/speedtest/ping             — "pong" for the latency test
  *   GET  /api/speedtest/download?size=N  — random bytes for the download test (100 KB to 25 MB)
  *   POST /api/speedtest/upload           — accepts any body, returns its size and server time
@@ -24,7 +24,7 @@ import { clientIp, rateLimit } from '../../functions/_lib/edge.js';
 
 // One version for the release: the same number as APP_VERSION in site/src/config.js,
 // worker/package.json and the top entry of CHANGELOG.md.
-const VERSION = '4.4.0';
+const VERSION = '4.4.1';
 // The longest ?target= the scan reads: room for a pasted address with its path and query.
 const MAX_TARGET_LENGTH = 2048;
 
@@ -123,10 +123,10 @@ const api = {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(request, env) });
     }
-    if (pathname.startsWith('/api/') && await rateLimited(request, env, ctx)) {
-      return jsonResponse({ error: 'Rate limit exceeded', retry_after: 60 }, 429, request, env);
-    }
-
+    // Before the rate limit, on purpose: every call the limit lets through writes its counter to
+    // KV, and the uptime monitor asks /api/health every five minutes — some 290 writes a day out of
+    // the 1,000 the free plan gives the whole account. The answer costs nothing to make: it reads
+    // and writes no KV key (kv_status says only whether the binding exists) and calls no upstream.
     if (pathname === '/api/health') {
       return jsonResponse({
         status: 'ok',
@@ -134,6 +134,9 @@ const api = {
         timestamp: new Date().toISOString(),
         kv_status: env.CACHE ? 'connected' : 'not configured',
       }, 200, request, env);
+    }
+    if (pathname.startsWith('/api/') && await rateLimited(request, env, ctx)) {
+      return jsonResponse({ error: 'Rate limit exceeded', retry_after: 60 }, 429, request, env);
     }
 
     if (pathname === '/api/whoami') {

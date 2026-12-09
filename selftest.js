@@ -1084,6 +1084,54 @@ const waitFor = async (cond, label) => {
     assert.equal(isPageCheck(request({ 'user-agent': 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/134.0.0.0 Safari/537.36', ...sameOrigin })), false);
   }
 
+  // /api/health is answered before the rate limit: the uptime monitor asks every five minutes, and
+  // until 4.4.1 each of its probes wrote a counter to KV — some 290 of the account's 1,000 free
+  // writes a day. A probe now touches KV not at all and is never refused; every other path under
+  // /api/ is counted as before.
+  {
+    const { default: worker } = await import(moduleUrl('./worker/src/index.js'));
+    const perMinute = Number(read('worker/src/index.js').match(/^const RATE_LIMIT_PER_MINUTE = (\d+);/m)[1]);
+    const store = new Map();
+    const kvCalls = [];
+    const env = { CACHE: {
+      get: async key => { kvCalls.push(`get ${key}`); return store.get(key) ?? null; },
+      put: async (key, value) => { kvCalls.push(`put ${key}`); store.set(key, value); },
+    } };
+    const call = async (path, bindings = env) => {
+      const pending = [];
+      const answer = await worker.fetch(new Request('https://fprint.morgunov.tech' + path), bindings, { waitUntil: promise => pending.push(promise) });
+      await Promise.all(pending);
+      return answer;
+    };
+
+    // More probes in a row than the limit lets through: all answered, none read or written.
+    for (let probe = 1; probe <= 100; probe++) assert.equal((await call('/api/health')).status, 200, `health probe ${probe}`);
+    assert.deepEqual(kvCalls, [], 'a health probe makes no KV call');
+    // The answer the monitor reads is the one it always was.
+    const health = await call('/api/health');
+    assert.equal(health.headers.get('x-robots-tag'), 'noindex');
+    const healthBody = await health.json();
+    assert.deepEqual(Object.keys(healthBody), ['status', 'version', 'timestamp', 'kv_status']);
+    assert.deepEqual([healthBody.status, healthBody.version, healthBody.kv_status], ['ok', APP_VERSION, 'connected']);
+    assert.ok(!Number.isNaN(Date.parse(healthBody.timestamp)), healthBody.timestamp);
+    assert.equal((await (await call('/api/health', {})).json()).kv_status, 'not configured');
+    assert.deepEqual(kvCalls, []);
+
+    // Another path is still limited: each call let through writes the counter, the next one is refused.
+    for (let n = 1; n <= perMinute; n++) assert.equal((await call('/api/speedtest/ping')).status, 200, `call ${n} of ${perMinute}`);
+    assert.equal(kvCalls.filter(entry => entry === 'put rl:local').length, perMinute);
+    assert.equal(store.get('rl:local'), String(perMinute));
+    const refused = await call('/api/speedtest/ping');
+    assert.equal(refused.status, 429);
+    assert.deepEqual(await refused.json(), { error: 'Rate limit exceeded', retry_after: 60 });
+    assert.equal((await call('/api/whoami')).status, 429, 'the limit is one for every other path');
+    // The monitor still gets its answer from an address that is over the limit, and adds nothing to it.
+    kvCalls.length = 0;
+    assert.equal((await call('/api/health')).status, 200);
+    assert.deepEqual(kvCalls, []);
+    assert.equal(store.get('rl:local'), String(perMinute));
+  }
+
   /* ============ The page's modules ============ */
   const signals = await import(moduleUrl('./site/src/signals.js'));
   const device = await import(moduleUrl('./site/src/device.js'));
