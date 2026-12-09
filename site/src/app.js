@@ -1,14 +1,14 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION } from './config.js?v=4.3.0';
-import { getEl, esc } from './dom.js?v=4.3.0';
-import { state, snapshot } from './state.js?v=4.3.0';
-import { I18N, textsFor } from './i18n/index.js?v=4.3.0';
-import { getSnapshot } from './signals.js?v=4.3.0';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.3.0';
-import { runTrackerTests } from './trackers.js?v=4.3.0';
-import { renderWalk } from './walk.js?v=4.3.0';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.3.0';
+import { APP_VERSION } from './config.js?v=4.3.1';
+import { getEl, esc } from './dom.js?v=4.3.1';
+import { state, snapshot } from './state.js?v=4.3.1';
+import { I18N, textsFor } from './i18n/index.js?v=4.3.1';
+import { getSnapshot } from './signals.js?v=4.3.1';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.3.1';
+import { runTrackerTests } from './trackers.js?v=4.3.1';
+import { renderWalk } from './walk.js?v=4.3.1';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.3.1';
 
 /* ---- The family chrome ---- */
 
@@ -43,8 +43,8 @@ export function labelChrome(t) {
 // to a reader that runs no JavaScript). This module reads nothing else: no stored choice, no look
 // at the browser's language list, no move to another address. Which page a reader of / gets is
 // decided before this module runs, by the family's ds/v1/lang-init.js in the <head>: on / only, it
-// opens the page of the language picked in the menu earlier (the lang-preference key), else of the
-// browser's first language the page has; /en/ and /uz/ always open as their address says.
+// opens the page of the browser's first language the page has, unless the reader came from a page
+// of this site; /en/ and /uz/ always open as their address says. No language is stored.
 export function languageOfAddress(pathname) {
   const match = /^\/(en|uz)(?:\/|$)/.exec(String(pathname || ''));
   return match ? match[1] : 'ru';
@@ -179,15 +179,23 @@ export function russianIntro(html) {
   return kept ? kept[1] : String(html || '');
 }
 
+// 4.3.0 kept the language picked in the menu under lang-preference for a day. Nothing writes the
+// key now, and ds/v1/lang-init.js still reads it (for the site that does remember), so what is
+// left of it is removed at start: it would hold a reader on a language the menu no longer changes.
+export function forgetStoredLanguage() {
+  try { window.localStorage.removeItem('lang-preference'); } catch (_) { /* no storage: nothing to remove */ }
+}
+
 export function initApp() {
+  forgetStoredLanguage();
   // The Russian intro is the one in the markup; the strings table reads it once from there.
   I18N.ru.introRichHtml = russianIntro(getEl('introText')?.innerHTML);
   const lang = langFromPath();
 
   // The language switches in place: the items are links to /, /en/ and /uz/, but the page
   // re-renders instead of loading again, and the address follows. ds/v1/chrome.js closes the menu
-  // and keeps the choice (lang-preference = the item's hreflang) from its own listener on the
-  // document: the click must reach it, so nothing here stops it on the way up.
+  // from its own listener on the document: the click must reach it, so nothing here stops it on
+  // the way up. The choice is stored nowhere: the address is all that keeps it.
   getEl('lang-menu')?.querySelectorAll('[data-lang]').forEach(item => {
     item.addEventListener('click', event => {
       event.preventDefault();

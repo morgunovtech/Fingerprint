@@ -2,6 +2,20 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.3.1 — 2026-12-09
+
+The page stores no language. 4.3.0 had started to keep the language picked in the menu in your browser the same day; the owner decided the services of the family remember the theme and nothing else. A reader with an English or Uzbek browser who opens `/` is still met in their language. What the page checks and what it sends do not change.
+
+- **One key in your browser again:** `theme-preference`. The family's `chrome.js` (about-me-page v4.21.1) no longer writes the language of a clicked menu link.
+- **The language of `/` without storage.** The family's `lang-init.js` leaves a reader who came to `/` from a page of this site where they are — they followed a link to `/`, so `/` is their choice — and moves anyone else to the first language of the browser the page has. It learns where you came from from `document.referrer`, compared with the page's own address in the browser; nothing is sent anywhere. The switch in the bar still happens in place; «Русский» on the 404 page, or opened in a new tab, is a link whose referrer keeps `/` Russian.
+- **The price.** The pick holds while the visit lasts. `/` opened anew — a bookmark, a typed address, a reload of a visit that began at `/en/` or `/uz/` from outside — follows the browser again.
+- **What 4.3.0 stored is removed.** At start the page deletes `lang-preference` (`forgetStoredLanguage` in `site/src/app.js`): the family's script still reads that key — for s.morgunov.tech, which does remember — and a value left behind would hold `/` on a language the menu can no longer change.
+- The family layer's copies are synced to about-me-page v4.21.2: `chrome.js`, `lang-init.js`, the guide, `ds-lint` (a `;` inside `url(…)` no longer ends a rule; in «caps are never mono» `inherit` takes its place in the cascade, and `print` and `screen` never hold together), `chrome-check` (a menu's toggle is its first direct child with `aria-controls`) and `ds-sync` (v4.21.2: it trusts nothing in the manifest).
+- `selftest.js`: the referrer rule over this page's `hreflang` lines (the page's own origin stays, another site of the family does not); `chrome.js` writes the theme only; no language link carries a `rel` and `site/_headers` never says `no-referrer`; the stored value is removed and the theme stays.
+- Version 4.3.1 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.3.1`). The Worker's code is unchanged; `/api/health` says the Worker's deployed version until its next hand deploy.
+
+Not checked on a device: iOS/Safari and Android/Chrome. `document.referrer` and the default `Referrer-Policy` (`strict-origin-when-cross-origin`, what the pages are served with) behave the same in both engines; the checks ran in Node and Chromium.
+
 ## 4.3.0 — 2026-12-09
 
 `/` opens in your language again. 4.2.0 made the address the only thing that names the language, so `/` was Russian for everyone, and a reader with an English or Uzbek browser had to find the menu first; the owner called that a regression. What the page checks and what it sends do not change.
