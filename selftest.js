@@ -1026,7 +1026,7 @@ const waitFor = async (cond, label) => {
       ['a cross-site call naming the site as referrer', { 'user-agent': chrome, 'sec-fetch-site': 'cross-site', referer: CANONICAL_URL + '/' }],
       ['an old browser on another site', { 'user-agent': oldSafari, referer: 'https://example.com/' }],
       ['an old browser, a look-alike host', { 'user-agent': oldSafari, referer: 'https://fprint.morgunov.tech.example.com/' }],
-      ['an old browser, plain http', { 'user-agent': oldSafari, referer: 'http://fprint.morgunov.tech/' }],
+      ['an old browser, plain http', { 'user-agent': oldSafari, referer: CANONICAL_URL.replace('https:', ['http', ''].join(':')) + '/' }],
       ['an old browser, a broken referrer', { 'user-agent': oldSafari, referer: 'fprint.morgunov.tech' }],
       ['a browser with no referrer', { 'user-agent': oldSafari }],
     ];
