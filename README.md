@@ -4,6 +4,8 @@ A browser privacy check: what gets learned about you while a website opens — s
 
 **Live:** https://fprint.morgunov.tech (in English: https://fprint.morgunov.tech/en/, in Uzbek: https://fprint.morgunov.tech/uz/) · **API:** https://fprint.morgunov.tech/api/ · **License:** [MIT](LICENSE) · 🇷🇺 [По-русски](README.ru.md)
 
+[![Fingerprint in English: the title, the intro and step 1 “You opened your laptop” with the device passport measured in the browser. The data is made up: an emulated MacBook Air, time zone Europe/Berlin](docs/images/screenshot-en.png)](https://fprint.morgunov.tech/en/)
+
 ## What it does
 
 The page is one walk. Each step is a card with the same parts: what was measured right now (rows of your real data), who learns it (named from the data: Apple, Microsoft or Google for the system; Google, Apple, Mozilla, Brave and others for the browser; your provider by name; Cloudflare; the site owner), how it works, why it matters, and one thing to do, specific to your system and browser.

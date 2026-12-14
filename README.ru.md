@@ -4,6 +4,8 @@
 
 **Сайт:** https://fprint.morgunov.tech (по-английски: https://fprint.morgunov.tech/en/, по-узбекски: https://fprint.morgunov.tech/uz/) · **API:** https://fprint.morgunov.tech/api/ · **Лицензия:** [MIT](LICENSE) · 🇬🇧 [In English](README.md)
 
+[![Fingerprint in English: the title, the intro and step 1 “You opened your laptop” with the device passport measured in the browser. The data is made up: an emulated MacBook Air, time zone Europe/Berlin](docs/images/screenshot-en.png)](https://fprint.morgunov.tech/en/)
+
 ## Что делает
 
 Страница — один маршрут. Каждый шаг — карточка с одинаковыми частями: что измерено прямо сейчас (строки ваших реальных данных), кто это узнаёт (с именами из данных: Apple, Microsoft или Google для системы; Google, Apple, Mozilla, Brave и другие для браузера; ваш провайдер по названию; Cloudflare; владелец сайта), как это устроено, чем опасно и одно действие, под вашу систему и браузер.
