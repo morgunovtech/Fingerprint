@@ -44,6 +44,7 @@ jobs:
       - name: SonarCloud scan
         if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        continue-on-error: true   # its outage (a 502, Tofs main 2026-12-14) is not ours: the verdict stays SonarCloud's own check
       # Bundles the Worker exactly as `wrangler deploy` would, without uploading.
       - run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dist"
         working-directory: worker
