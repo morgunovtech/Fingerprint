@@ -1,0 +1,5 @@
+Contact: https://github.com/morgunovtech/Fingerprint/security/advisories/new
+Expires: 2027-12-15T00:00:00.000Z
+Preferred-Languages: en, ru
+Canonical: https://fprint.morgunov.tech/.well-known/security.txt
+Policy: https://github.com/morgunovtech/Fingerprint/blob/main/SECURITY.md

@@ -2,6 +2,15 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.4.2 — 2026-12-15
+
+The page has a favicon file, a `security.txt` and a security policy. Nothing on the page changes: it looks and works as before, and nothing new is checked or sent.
+
+- **`/favicon.svg`.** The icon was drawn inside every page's `<head>`; it is now a file of its own, the same picture, and the pages point to it. Browsers, link checkers and search engines that ask for a favicon by address get an answer.
+- **`/.well-known/security.txt`** (RFC 9116) says where to report a vulnerability — GitHub's private report on this repository — and where the policy is.
+- **`SECURITY.md`** says how to report privately, what is in scope (the page and the Worker API), that the first answer comes within a week, and that only the latest release is supported.
+- Version 4.4.2 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.4.2`). The Worker's code is unchanged; `/api/health` keeps saying 4.4.1 until the owner deploys it.
+
 ## 4.4.1 — 2026-12-09
 
 A health probe no longer spends a KV write. What you see on the page, what the page checks and what it sends do not change.
