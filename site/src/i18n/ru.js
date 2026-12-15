@@ -1,5 +1,5 @@
 // Russian strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.5.0';
+import { CANONICAL_URL } from '../config.js?v=4.5.1';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -219,6 +219,8 @@ export default {
   // The privacy line of the family footer. The footer itself is in the markup (index.html): name ·
   // year · the build mark on the left, this line on the right.
   footerPrivacy: 'Всё считается в вашем браузере',
+  footerThanks: 'Сказать спасибо или сообщить об ошибке',
+  footerThanksHref: 'https://s.morgunov.tech/thanks',
   // What the page says about its own hosting: under the walk, not in the footer.
   pageNote: 'Сервис размещён на Cloudflare.',
   footerVisits: n => `Проверено ${n} раз`,

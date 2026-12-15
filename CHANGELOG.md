@@ -2,6 +2,14 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.5.1 — 2026-12-15
+
+The footer has the family's «say thanks or report a bug» link, as every page of morgunov.tech now does.
+
+- **One place to thank or report a problem.** Right after the version in the footer: «Сказать спасибо или сообщить об ошибке» → https://s.morgunov.tech/thanks on the Russian page and the 404, «Say thanks or report a bug» → https://s.morgunov.tech/en/thanks on `/en/`, «Rahmat aytish yoki xato haqida xabar berish» → the Russian `/thanks` on `/uz/` (the hub of the site is in Russian and English). Switching the language in place moves the words and the address with it (`renderFooter`).
+- **The family layer at about-me-page v4.23.0** through `ds-sync --write`: the chrome contract that requires the link (`chrome-check.mjs`) and the kit tools that no longer skip their work when run through a symlinked path.
+- The words live in `site/src/i18n/<lang>.js` (`footerThanks`, `footerThanksHref`); `/en/` and `/uz/` are rebuilt by `scripts/locale-pages.mjs` with a new body rule. Version 4.5.1 in the page, the Worker and the asset addresses; the Worker's code is unchanged.
+
 ## 4.5.0 — 2026-12-15
 
 A supercookie test at step 6: does clearing cookies really make you a stranger to a site? Issue #83.

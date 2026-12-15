@@ -9,8 +9,8 @@
 // The tool rewrites what every service of the family has — the <head> (<html lang>, the title, the
 // description, the canonical address, the og: and twitter: tags, the JSON-LD description) and the
 // language switch of the bar. This file gives it what only this page knows: the card of a language
-// and the rules of the body — the skip link, the theme menu, the heading, the intro and the
-// footer's privacy line.
+// and the rules of the body — the skip link, the theme menu, the heading, the intro, the footer's
+// privacy line and its thanks link.
 //
 // Every word comes from site/src/i18n/<lang>.js, the strings the page's script sets after load, so
 // the text of a language has one home and a reader without JavaScript gets the same page as one
@@ -44,7 +44,10 @@ export function bodyRules(s) {
     ['heading', /<h1 id="introTitle" class="intro-title">[^<]*<\/h1>/, `<h1 id="introTitle" class="intro-title">${text(s.introTitle)}</h1>`],
     ['intro', /(<div id="introText" class="small intro-content--rich">)([\s\S]*?)(<\/div>\n {2}<\/section>)/,
       (_, open, ru, close) => `${open}<template lang="ru">${ru}</template>${s.introRichHtml}${close}`],
-    ['footer privacy line', /<span class="v4-foot-privacy" id="footerPrivacy">[^<]*<\/span>/, `<span class="v4-foot-privacy" id="footerPrivacy">${text(s.footerPrivacy)}</span>`]
+    ['footer privacy line', /<span class="v4-foot-privacy" id="footerPrivacy">[^<]*<\/span>/, `<span class="v4-foot-privacy" id="footerPrivacy">${text(s.footerPrivacy)}</span>`],
+    // The family's «say thanks or report a bug» link (ds/v1/USAGE.md, since v4.23.0 of the origin):
+    // the English page links /en/thanks, the others the Russian /thanks.
+    ['footer thanks link', /<a href="https:\/\/s\.morgunov\.tech\/thanks" id="footerThanks">[^<]*<\/a>/, `<a href="${attr(s.footerThanksHref)}" id="footerThanks">${text(s.footerThanks)}</a>`]
   ];
 }
 

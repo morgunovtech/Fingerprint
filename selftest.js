@@ -97,14 +97,15 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   }
   // The footer is the family's, to the letter, and it is in the markup of both pages, so a reader
   // without JavaScript has it: name · year · the build mark (the version, a link to CHANGELOG.md
-  // on GitHub) on the left, the privacy line on the right, and nothing else. A «·» keeps to the
+  // on GitHub) · the family's «say thanks or report a bug» link on the left, the privacy line on
+  // the right, and nothing else. A «·» keeps to the
   // word before it (&nbsp;·), so a wrapped line never starts with one.
   const changelogUrl = 'https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md';
   const footOf = text => text.match(/<footer class="v4-foot">\n([\s\S]*?)\n {2}<\/footer>/)?.[1].split('\n').map(line => line.trim());
-  const footLine = (id, year) => `<span>morgunov.tech / fingerprint&nbsp;· <span data-year>${year}</span>&nbsp;· <a class="v4-build"${id} href="${changelogUrl}" target="_blank" rel="noopener noreferrer">v${APP_VERSION}</a></span>`;
+  const footLine = (id, year, thanksId = '') => `<span>morgunov.tech / fingerprint&nbsp;· <span data-year>${year}</span>&nbsp;· <a class="v4-build"${id} href="${changelogUrl}" target="_blank" rel="noopener noreferrer">v${APP_VERSION}</a>&nbsp;· <a href="https://s.morgunov.tech/thanks"${thanksId}>Сказать спасибо или сообщить об ошибке</a></span>`;
   const year = html.match(/<span data-year>(\d{4})<\/span>/)?.[1];
   assert.ok(year, 'index.html: the footer carries a year for a reader without JavaScript');
-  assert.deepEqual(footOf(html), [footLine(' id="buildMark"', year), '<span class="v4-foot-privacy" id="footerPrivacy">Всё считается в вашем браузере</span>'], 'index.html: the footer');
+  assert.deepEqual(footOf(html), [footLine(' id="buildMark"', year, ' id="footerThanks"'), '<span class="v4-foot-privacy" id="footerPrivacy">Всё считается в вашем браузере</span>'], 'index.html: the footer');
   assert.deepEqual(footOf(notFound), [footLine('', year), '<span class="v4-foot-privacy">Всё считается в вашем браузере</span>'], '404.html: the footer');
   for (const [file, text] of [['site/index.html', html], ['site/404.html', notFound]]) {
     const shown = text.replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<style\b[\s\S]*?<\/style>/g, '');
@@ -123,6 +124,7 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   for (const lang of ['ru', 'en', 'uz']) {
     const source = read(`site/src/i18n/${lang}.js`);
     assert.match(source, /\n  footerPrivacy: '[^'\\]+',\n/, `${lang}: the footer's privacy line`);
+    assert.match(source, /\n  footerThanks: '[^'\\]+',\n  footerThanksHref: 'https:\/\/s\.morgunov\.tech\/(en\/)?thanks',\n/, `${lang}: the footer's thanks link`);
     assert.ok(!/\n  footer:/.test(source) && !/\b20\d\d\b/.test(source.match(/\n  footerPrivacy: [^\n]+/)[0]), `${lang}: no footer markup and no year in the strings`);
   }
   assert.ok(read('site/src/i18n/ru.js').includes("\n  footerPrivacy: 'Всё считается в вашем браузере',\n"), 'the Russian privacy line is the one in the markup');
