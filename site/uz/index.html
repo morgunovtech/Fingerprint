@@ -9,8 +9,8 @@
        is the family's (https://s.morgunov.tech/ds/v1/theme-init.js): scripts/ds-sync.mjs keeps the
        copy and its ?v=, the content hash. -->
   <script src="/ds/v1/theme-init.js?v=c4e64a6b"></script>
-  <title id="pageTitle">Fingerprint — saytni ochguningizcha kim va nimani bilib oladi</title>
-  <meta id="metaDescription" name="description" content="Noutbukni ochishdan saytning yuklanishigacha olti qadam: har birida kim va nimani bilib oladi, sizning haqiqiy ma’lumotlaringizda, va nima qilish kerak." />
+  <title id="pageTitle">Fingerprint — sayt ochilayotganda kim nimalarni bilib oladi</title>
+  <meta id="metaDescription" name="description" content="Noutbukni yoqishdan tortib saytni ochguncha bo‘lgan olti qadam: har bir qadamda real ma’lumotlaringiz asosida siz haqingizda kim va nimalar ma’lum bo‘lishi va bu vaziyatda nima qilish kerakligi." />
   <link rel="canonical" href="https://fprint.morgunov.tech/uz/" />
   <!-- The address names the language: /en/ and /uz/ are the same page in English and in Uzbek —
        site/en/index.html and site/uz/index.html, built from this one by scripts/locale-pages.mjs. -->
@@ -24,28 +24,28 @@
        is stored. It reads those lines, so it comes after them, and it is not deferred: the move
        happens before the Russian page is drawn. -->
   <script data-cfasync="false" src="/ds/v1/lang-init.js?v=8094fba9"></script>
-  <link rel="icon" href="/favicon.svg?v=4.6.0" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.svg?v=4.7.0" type="image/svg+xml" />
   <meta name="theme-color" content="#edeae5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
   <meta name="robots" content="index, follow" />
-  <meta id="ogTitle" property="og:title" content="Fingerprint — saytni ochguningizcha kim va nimani bilib oladi" />
-  <meta id="ogDescription" property="og:description" content="Noutbukni ochishdan saytning yuklanishigacha olti qadam: har birida kim va nimani bilib oladi, sizning haqiqiy ma’lumotlaringizda, va nima qilish kerak." />
+  <meta id="ogTitle" property="og:title" content="Fingerprint — sayt ochilayotganda kim nimalarni bilib oladi" />
+  <meta id="ogDescription" property="og:description" content="Noutbukni yoqishdan tortib saytni ochguncha bo‘lgan olti qadam: har bir qadamda real ma’lumotlaringiz asosida siz haqingizda kim va nimalar ma’lum bo‘lishi va bu vaziyatda nima qilish kerakligi." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://fprint.morgunov.tech/uz/" />
   <!-- PNG, 1200×630: LinkedIn and most messengers do not show an SVG preview. The card is a render
        of the family's share-card template (README, "Link previews"); /en/ gets share-card-en.png. -->
-  <meta property="og:image" content="https://fprint.morgunov.tech/share-card-en.png" />
+  <meta property="og:image" content="https://fprint.morgunov.tech/share-card-uz.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fingerprint by morgunov.tech — who learns what about you while you open a website" />
+  <meta property="og:image:alt" content="Fingerprint by morgunov.tech — saytni ochishingiz bilan kim siz haqingizda nimalarni bilib oladi" />
   <meta property="og:locale" content="uz_UZ" />
   <meta property="og:locale:alternate" content="en_US" />
   <meta property="og:locale:alternate" content="ru_RU" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta id="twTitle" name="twitter:title" content="Fingerprint — saytni ochguningizcha kim va nimani bilib oladi" />
-  <meta id="twDescription" name="twitter:description" content="Noutbukni ochishdan saytning yuklanishigacha olti qadam: har birida kim va nimani bilib oladi, sizning haqiqiy ma’lumotlaringizda, va nima qilish kerak." />
-  <meta name="twitter:image" content="https://fprint.morgunov.tech/share-card-en.png" />
+  <meta id="twTitle" name="twitter:title" content="Fingerprint — sayt ochilayotganda kim nimalarni bilib oladi" />
+  <meta id="twDescription" name="twitter:description" content="Noutbukni yoqishdan tortib saytni ochguncha bo‘lgan olti qadam: har bir qadamda real ma’lumotlaringiz asosida siz haqingizda kim va nimalar ma’lum bo‘lishi va bu vaziyatda nima qilish kerakligi." />
+  <meta name="twitter:image" content="https://fprint.morgunov.tech/share-card-uz.png" />
   <!-- Yandex Webmaster ownership of fprint.morgunov.tech (Google verifies the whole
        morgunov.tech domain by DNS). -->
   <meta name="yandex-verification" content="33eb7fdb9bb757df" />
@@ -57,7 +57,7 @@
       "@type": "WebApplication",
       "name": "Fingerprint",
       "url": "https://fprint.morgunov.tech/",
-      "description": "Noutbukni ochishdan saytning yuklanishigacha olti qadam: har birida kim va nimani bilib oladi, sizning haqiqiy ma’lumotlaringizda, va nima qilish kerak.",
+      "description": "Noutbukni yoqishdan tortib saytni ochguncha bo‘lgan olti qadam: har bir qadamda real ma’lumotlaringiz asosida siz haqingizda kim va nimalar ma’lum bo‘lishi va bu vaziyatda nima qilish kerakligi.",
       "applicationCategory": "SecurityApplication",
       "operatingSystem": "Any",
       "isAccessibleForFree": true,
@@ -96,7 +96,7 @@
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=50fa198d" />
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=03b78c6e" />
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=998bd07f" />
-  <link rel="stylesheet" href="/assets/app.css?v=4.6.0" />
+  <link rel="stylesheet" href="/assets/app.css?v=4.7.0" />
 </head>
 <body class="v4-page">
 <!-- The family chrome of morgunov.tech (ds/v1/USAGE.md, "Service chrome"): the skip link, the bar
@@ -138,7 +138,7 @@
   <main id="main">
   <!-- Intro -->
   <section class="block intro">
-    <h1 id="introTitle" class="intro-title">Saytni ochguningizcha kim va nimani bilib oladi</h1>
+    <h1 id="introTitle" class="intro-title">Saytni ochayotganingizda siz haqingizda kim va nimalar ma’lum bo‘ladi?</h1>
     <!-- The Russian intro is in the markup rather than only in the strings: a reader that runs no
          JavaScript (an AI assistant, a text-only crawler) gets the page's text. src/app.js reads
          this block as the Russian introRichHtml and swaps in another language when needed. -->
@@ -178,37 +178,23 @@
       </section>
     </template>
       <section class="fp-section" lang="uz" aria-labelledby="introTitle">
-        <p>
-          Noutbukni ochishdan sahifa yuklanishigacha bir nechta kompaniya siz haqingizda nimadir bilib oladi.
-          Bu sahifa buni qadam-baqadam, sizning haqiqiy ma’lumotlaringizda ko‘rsatadi: quyidagilarning hammasi
-          brauzeringiz hozirgina shu saytga bergan ma’lumotlar.
-          3 va 6-qadamlarda hamda tashqi xizmatlar yordamidagi tekshiruvlarda o‘zingiz tugmalar orqali ishga tushirgan so‘rovlardan tashqari hech qayerga hech narsa yuborilmaydi.
-        </p>
+        <p>Noutbukni yoqishingiz va sahifa ochilishi oralig‘ida bir nechta kompaniya siz haqingizda ma’lumot olib ulguradi. Bu sahifa real ma’lumotlaringiz asosida butun yo‘lni qadamma-qadam ko‘rsatib beradi: quyida keltirilgan hamma narsani brauzer hozirgina ushbu saytga taqdim etdi. O‘zingiz tugmalar orqali ishga tushirgan amallardan (3 va 6-qadamlar hamda tashqi xizmatlar bilan tekshirishlar) tashqari hech bir ma’lumot hech qayerga yuborilmaydi.</p>
         <details>
-          <summary class="intro-more">Bu sahifa ma’lumotlar bilan qanday ishlaydi</summary>
-          <p>
-            Hammasi brauzeringizda hisoblanadi va hech qayerga yuklanmaydi; hech qanday uchinchi tomon ularni ko‘rmaydi.
-            Xizmat bepul, reklamasiz va ro‘yxatdan o‘tishsiz. Tarmoqqa chiqadigan narsalar:
-          </p>
+          <summary class="intro-more">Sahifa ma’lumotlar bilan qanday ishlaydi</summary>
+          <p>Barcha hisob-kitoblar brauzeringizda bajariladi va hech qayerga yuklanmaydi; hech bir begona xizmat buni ko‘rmaydi. Xizmat bepul, reklamasiz va ro‘yxatdan o‘tishni talab qilmaydi. Shunday bo‘lsa-da, tarmoqqa nimalar uzatiladi:</p>
           <ul class="fp-list">
-            <li>Sahifa ochilganda: Cloudflare dagi serverimizga umumiy statistika so‘rovi.
-              Har qanday server kabi u IP manzilingiz va brauzeringizni ko‘radi.</li>
-            <li>3-qadamdagi tugma bosilganda: serverimizga so‘rovlar. U IP, provayder va sarlavhalarni ko‘rsatadi, IP ni
-              ipquery.io (zaxira: ipinfo.io) va Google DNS orqali tekshiradi. Hisobot IP ostida bir soat saqlanadi;
-              anonim statistikaga (brauzer, OT, mamlakat) IP kirmaydi. Serverimiz ishlamasa, brauzer ochiq IP xizmatlaridan
-              to‘g‘ridan-to‘g‘ri so‘raydi (ipapi.co, freeipapi.com, ipify.org, myip.com).</li>
-            <li>morgunov.tech dizayn tizimining shriftlari va uslublar jadvallari muallifning o‘z sayti s.morgunov.tech dan
-              keladi: har qanday server kabi u IP manzilingiz va brauzeringizni ko‘radi, lekin cookie qo‘ymaydi va
-              analitika yuritmaydi. Bu so‘rovlar barmoq izingiz haqida hech narsa olib ketmaydi.</li>
-            <li>6-qadamdagi «Belgi qoldirish» tugmasi bosilganda, brauzeringizning beshta joyidan qaysilari cookie fayllar tozalanganidan so‘ng saqlanib qolishini ko‘rsatish uchun, ularga bir sutkaga bitta tasodifiy son yoziladi. U hech qayerga yuborilmaydi: faqatgina belgisi bor cookie, har qanday cookie kabi, so‘rovlar bilan birga ushbu sayt serveriga ketadi, biroq server uni o‘qimaydi va saqlamaydi.</li>
-            <li>6-qadamdan keyin tashqi xizmatlar ishtirokidagi tekshiruvlarda «Ha, ishga tushirish» tugmasi bosilganda ipleak.net (DNS sizib chiqishini tekshirish, AirVPN xizmati), ipify (IPv6) va Cloudflare STUN-serveriga (WebRTC) so‘rovlar yuboriladi. Ular sizning IP-manzilingiz va brauzeringizni, ipleak.net esa qo‘shimcha ravishda DNS-serverlaringiz manzillarini ham ko‘radi. Tugma bosilgunga qadar sahifa ularga murojaat qilmaydi; rozilik saqlab qolinmaydi.</li>
+            <li>Sahifa ochilganda — Cloudflare’dagi serverimizga umumiy statistika bo‘yicha so‘rov yuboriladi. Har qanday server kabi, u ham IP-manzilingiz va brauzeringizni ko‘radi.</li>
+            <li>3-qadamdagi tugma bosilganda — serverimizga so‘rovlar yuboriladi. U IP-manzilingiz, provayderingiz va sarlavhalaringizni ko‘rsatadi hamda IP-manzilni ipquery.io (zaxiradagisi — ipinfo.io) va Google DNS orqali tekshiradi. Hisobot sizning IP-manzilingiz ostida bir soat davomida saqlanadi; anonim statistikaga (brauzer, OT, mamlakat) IP kiritilmaydi. Agar serverimiz ishlamay qolsa, brauzer ommaviy IP-xizmatlariga to‘g‘ridan-to‘g‘ri murojaat qiladi (ipapi.co, freeipapi.com, ipify.org, myip.com).</li>
+            <li>morgunov.tech dizayn tizimining shriftlari va uslublar jadvali — muallifning s.morgunov.tech saytidan olinadi: har qanday server kabi u ham IP-manzilingiz va brauzeringizni ko‘radi, biroq cookie o‘rnatmaydi va tahlil (analitika) olib bormaydi. Bu so‘rovlar raqamli iz (barmoq izi) haqida hech qanday ma’lumot tashimaydi.</li>
+            <li>6-qadamdagi «Belgi qoldirish» tugmasi bosilganda — ularning qaysi biri cookie tozalanishidan omon qolishini ko‘rsatish uchun brauzeringizning beshta joyiga bir sutkaga bittadan tasodifiy son yoziladi. U hech qayerga yuborilmaydi: faqat belgisi bor cookie har qanday cookie kabi ushbu sayt serveriga so‘rovlar bilan birga boradi, xolos; server esa uni o‘qimaydi ham, saqlamaydi ham.</li>
+            <li>6-qadamdan so‘ng tashqi xizmatlar bilan tekshirish blokidagi «Ha, ishga tushirish» tugmasi bosilganda — ipleak.net (DNS sizib chiqishini tekshirish, AirVPN xizmati), ipify (IPv6) va Cloudflare’ning STUN-serveriga (WebRTC) so‘rovlar yuboriladi. Ular IP-manzilingiz va brauzeringizni, ipleak.net esa bundan tashqari DNS-serverlaringiz manzillarini ham ko‘radi. Tugma bosilguniga qadar sahifa ularga murojaat qilmaydi; rozilik saqlanib qolmaydi.</li>
           </ul>
         </details>
       </section>
     </div>
     <!-- Shown on /uz/ only (scripts/locales.mjs builds it without «hidden»; src/app.js sets it after a
          switch in place): the Uzbek words are a machine translation, and the page says so. -->
-    <p class="machine-note" id="machine-note">Sahifani rus tilidan Tilmoch mashina tarjimoni o‘girdi, shu bois noaniqliklar bo‘lishi mumkin.</p>
+    <p class="machine-note" id="machine-note">Sahifa rus tilidan Tilmoch yordamida avtomatik ravishda tarjima qilingan, shuning uchun noaniqliklar bo‘lishi mumkin.</p>
   </section>
 
   <!-- The six steps and the sum, rendered by src/walk.js -->
@@ -235,8 +221,8 @@
        the page's language; src/year.js sets the year from the visitor's clock (the number here is
        the fallback without JavaScript). -->
   <footer class="v4-foot">
-    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" id="buildMark" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.6.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" id="footerThanks">Rahmat aytish yoki xato haqida xabar berish</a></span>
-    <span class="v4-foot-privacy" id="footerPrivacy">Hammasi brauzeringizda hisoblanadi</span>
+    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" id="buildMark" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.7.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" id="footerThanks">Minnatdorchilik bildirish yoki xato haqida xabar berish</a></span>
+    <span class="v4-foot-privacy" id="footerPrivacy">Barcha hisob-kitob brauzeringizning o‘zida bajariladi</span>
   </footer>
 </div>
 
@@ -244,7 +230,7 @@
      origin (the page runs no script from another one) by scripts/ds-sync.mjs; ?v= is the content
      hash of the copy. -->
 <script defer src="/ds/v1/chrome.js?v=95d19695"></script>
-<script defer src="/src/year.js?v=4.6.0"></script>
-<script type="module" src="/src/app.js?v=4.6.0"></script>
+<script defer src="/src/year.js?v=4.7.0"></script>
+<script type="module" src="/src/app.js?v=4.7.0"></script>
 </body>
 </html>
