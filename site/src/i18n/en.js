@@ -1,5 +1,5 @@
 // English strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.4.2';
+import { CANONICAL_URL } from '../config.js?v=4.5.0';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -15,7 +15,7 @@ export default {
         <p>
           Between opening your laptop and a loaded web page, several companies learn something about you.
           This page walks through it step by step, on your real data: everything below is what your browser
-          just handed to this site. Nothing is sent anywhere except one request you trigger yourself at step 3.
+          just handed to this site. Nothing is sent anywhere except what you trigger yourself with the buttons at steps 3 and 6.
         </p>
         <details>
           <summary class="intro-more">How this page handles your data</summary>
@@ -33,6 +33,9 @@ export default {
             <li>The fonts and stylesheets of the morgunov.tech design system come from s.morgunov.tech, the author's
               own site: like any server it sees your IP address and browser, but it sets no cookies and runs no
               analytics. Those requests carry nothing about your fingerprint.</li>
+            <li>On “Leave a mark” at step 6: one random number, kept for a day in five places of your browser, to show
+              which of them survive clearing cookies. It is sent nowhere; only the cookie copy goes, as every cookie does,
+              with requests to this site’s server, which neither reads nor keeps it.</li>
           </ul>
         </details>
       </section>
@@ -161,6 +164,26 @@ export default {
       scriptsTitle: 'What this page’s scripts collected',
       baitTitle: 'Ad-blocker check',
       baitNote: 'Three bait elements on this page with the class names blockers hide, plus two browser signals. Nothing is loaded from anywhere.',
+      mark: {
+        title: 'Supercookie test: what survives clearing cookies',
+        intro: 'Press the button to leave a mark: one random number in five places of your browser at once. Then clear this site’s cookies the way you usually do, come back to this tab and reload it: the page shows which places still remember you.',
+        button: 'Leave a mark',
+        remove: 'Remove the mark',
+        stores: { cookie: 'Cookie', localStorage: 'localStorage', indexedDB: 'IndexedDB', cacheStorage: 'Cache Storage', httpCache: 'Browser cache' },
+        kept: id => `Remembers ${id}`,
+        keptVisit: 'Remembers the visit',
+        gone: 'Forgot',
+        unavailable: 'Not available',
+        verdict: ({ cookie, kept, cacheKept, total }) => {
+          if (cookie === 'kept' && kept.length === total) return 'Every place keeps the mark: nothing has been cleared yet. Clear this site’s cookies the way you usually do and reload the page.';
+          if (cookie === 'gone' && cacheKept && kept.length === 1) return 'Cookies and the site’s storage are cleared, but the browser cache still remembers that you were here. A tracker keeps its number in the cache too, in a file’s ETag, and puts the cookie back from it. To make a site forget you, clear its cached files along with the cookies.';
+          if (cookie === 'gone') return `The cookie is gone, but the mark is still kept by: ${kept.join(', ')}. A tracker would read the number there and quietly put the cookie back: that is a supercookie.${cacheKept ? ' To make a site forget you, clear its cached files along with the cookies.' : ''}`;
+          return `${kept.length} of ${total} places still keep the mark: ${kept.join(', ')}.`;
+        },
+        allGone: 'No place in this browser keeps a mark of this page. If you left one and then cleared the site’s data, everything was forgotten: that way of clearing leaves a supercookie nowhere to hide.',
+        note: 'The mark is a random number and the time it was left. It lives in your browser for a day and is sent nowhere: the cookie goes, as every cookie does, to this site’s server, which neither reads nor keeps it, and the browser cache holds only an empty file, the fact of a visit. “Remove the mark” erases it everywhere but the cache: no web page can empty the cache, and this page stops reading that copy after a day.',
+        limits: 'A tracker does the same with a number that stands for you: when you clear one place, it reads the number from another and writes it back. Through the cache it reads the number from a file’s ETag or from which of its files you already have. Not tested here: the HSTS and favicon tricks, which need dozens of subdomains and a server that reads you back; browsers have already limited some of them. Browsers now keep each site’s storage and cache apart, so a mark like this lets one site recognise you on its own pages, not follow you to others.'
+      },
       how: 'Before any script, the server gets the User-Agent, the languages and the order of headers. Then scripts draw an invisible image and play a silent sound: the result depends on the graphics card and drivers, the same for you every time and different for others. That is how a site recognises you without cookies and after a cleared history.',
       danger: 'The same fingerprint on thousands of sites sharing one ad network adds up to a profile: interests, purchases, routes, health. Profiles are sold to data brokers, they leak, and they cannot be deleted.',
       action: {

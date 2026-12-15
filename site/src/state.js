@@ -17,7 +17,14 @@ export const state = {
   // /api/stats, loaded once per page view.
   stats: null,
   // /api/scan report for the visitor's IP.
-  scan: null
+  scan: null,
+  // The supercookie test at step 6 (supercookie.js): what each place of the browser holds, read
+  // once per page view and after each press; null until read.
+  marks: null,
+  // The visitor left a mark from this tab: the address carries #supercookie, so after a reload a
+  // page that finds no mark anywhere can say that everything was forgotten.
+  markLeft: false,
+  markBusy: false
 };
 
 // The computed snapshot ({basic, fp, H, pct}) and the promise while it is being computed.

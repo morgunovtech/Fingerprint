@@ -1,0 +1,1 @@
+The empty mark of the supercookie test at step 6 of https://fprint.morgunov.tech/ : the browser keeps this file in its cache for a day. It carries no number.

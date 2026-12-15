@@ -37,3 +37,11 @@ https://:version.:project.pages.dev/*
 /probe-64k.bin
   X-Robots-Tag: noindex
   Cache-Control: no-store
+
+# The empty mark of the supercookie test at step 6 (src/supercookie.js): the browser keeps it in
+# its own HTTP cache for a day, so the page can ask that cache, with only-if-cached, whether the
+# file is still there after the visitor cleared cookies. It is the same for everyone and carries
+# no number; nothing links to it, and only the button "Leave a mark" fetches it.
+/supercookie-mark.txt
+  X-Robots-Tag: noindex
+  Cache-Control: private, max-age=86400
