@@ -2,6 +2,14 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.7.1 — 2026-12-15
+
+The page no longer stays empty when the browser leaves one of its questions unanswered.
+
+- **A silent browser call held the page for good.** The six steps are drawn once every start-up signal is in, and six of them are promises the browser answers: the Canvas hash, the permission queries, the list of media devices, the battery, the User-Agent hints and the audio rendering (`OfflineAudioContext`). One that never answered — browsers and extensions that fight fingerprinting may do that — left the page loading with no steps at all; the maintainer of awesome-privacy saw exactly this. Each call now gets 1.5 s (`within()` in `site/src/signals.js`, each permission on its own) and then counts as unavailable, as a call that throws always did; the page draws the steps with what it has. Checked in headless Chrome with the audio rendering, the permission queries, the battery, the media devices and the User-Agent hints each made to hang in turn: before, no steps; after, all six.
+- `selftest.js` checks `within()` on a call that never answers, one that throws and one that answers, and that every start-up call goes through it.
+- Version 4.7.1 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.7.1`). The Worker's code is unchanged; `/api/health` keeps saying 4.6.0 until the owner deploys it.
+
 ## 4.7.0 — 2026-12-15
 
 The Uzbek page is Tilmoch's from end to end, says so in its own words, and has a link-preview card in Uzbek.

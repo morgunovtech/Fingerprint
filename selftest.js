@@ -1199,6 +1199,22 @@ const waitFor = async (cond, label) => {
   const { state, snapshot } = await import(moduleUrl('./site/src/state.js'));
   const { readMarks, leaveMark, removeMark, freshMark, MARK_LIFETIME } = await import(moduleUrl('./site/src/supercookie.js'));
   const { I18N } = await import(moduleUrl('./site/src/i18n/index.js'));
+  // A browser call that never answers must not hold the page (4.7.1): an anti-fingerprinting browser
+  // left one unanswered and the walk stayed empty. within() gives up after its time and answers the
+  // fallback, as it does for a call that throws; every start-up call of getStableSignals goes through it.
+  {
+    const { within, SIGNAL_TIMEOUT_MS } = signals;
+    assert.ok(SIGNAL_TIMEOUT_MS > 0 && SIGNAL_TIMEOUT_MS <= 2000, 'a silent call holds the page no longer than two seconds');
+    assert.equal(await within(new Promise(() => {}), 'fallback', 10), 'fallback', 'a call that never answers');
+    assert.equal(await within(Promise.reject(new Error('blocked')), 'fallback', 10), 'fallback', 'a call that throws');
+    assert.equal(await within(Promise.resolve('answer'), 'fallback', 10), 'answer', 'a call that answers');
+    const source = read('site/src/signals.js');
+    const stable = source.slice(source.indexOf('async function getStableSignals'), source.indexOf('export async function computeSnapshot'));
+    for (const call of ['canvasHash()', 'getPermissions()', 'getMediaDevices()', 'getBattery()', 'getUaHints(uaData)', 'getAudioFingerprint()']) {
+      assert.ok(stable.includes(`within(${call},`), `${call} is bounded by within()`);
+    }
+    assert.match(source, /within\(navigator\.permissions\.query\(\{ name: n \}\), null\)/, 'each permission is bounded on its own');
+  }
   // The machine-translation note: hidden in the Russian markup; in Uzbek, Tilmoch's own words since
   // 4.7.0, when every Uzbek string of the page went through Tilmoch: «Tilmoch yordamida», with its help.
   assert.ok(html.includes(`<p class="machine-note" id="machine-note" hidden>${I18N.ru.machineNote}</p>`), 'the note is in site/index.html, hidden');
