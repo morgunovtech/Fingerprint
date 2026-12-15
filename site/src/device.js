@@ -257,14 +257,14 @@ export const COUNTRY_NAMES = {
   US: { ru: 'США', en: 'USA', uz: 'AQSH' },
   GB: { ru: 'Великобритания', en: 'UK', uz: 'Buyuk Britaniya' },
   RU: { ru: 'Россия', en: 'Russia', uz: 'Rossiya' },
-  UZ: { ru: 'Узбекистан', en: 'Uzbekistan', uz: 'Oʻzbekiston' },
+  UZ: { ru: 'Узбекистан', en: 'Uzbekistan', uz: 'O‘zbekiston' },
   DE: { ru: 'Германия', en: 'Germany', uz: 'Germaniya' },
   FR: { ru: 'Франция', en: 'France', uz: 'Fransiya' },
   CN: { ru: 'Китай', en: 'China', uz: 'Xitoy' },
   IN: { ru: 'Индия', en: 'India', uz: 'Hindiston' },
   TR: { ru: 'Турция', en: 'Türkiye', uz: 'Turkiya' },
-  KZ: { ru: 'Казахстан', en: 'Kazakhstan', uz: 'Qozogʻiston' },
-  KG: { ru: 'Кыргызстан', en: 'Kyrgyzstan', uz: 'Qirgʻiziston' },
+  KZ: { ru: 'Казахстан', en: 'Kazakhstan', uz: 'Qozog‘iston' },
+  KG: { ru: 'Кыргызстан', en: 'Kyrgyzstan', uz: 'Qirg‘iziston' },
   TJ: { ru: 'Таджикистан', en: 'Tajikistan', uz: 'Tojikiston' }
 };
 

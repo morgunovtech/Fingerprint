@@ -11,7 +11,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     var code = document.getElementById('langCode');
     if (code) code.textContent = lang.toUpperCase();
-    var label = { ru: 'сменить язык', en: 'change language', uz: 'tilni oʻzgartirish' }[lang];
+    var label = { ru: 'сменить язык', en: 'change language', uz: 'tilni o‘zgartirish' }[lang];
     var toggle = document.getElementById('lang-toggle');
     if (toggle) {
       toggle.setAttribute('lang', lang);

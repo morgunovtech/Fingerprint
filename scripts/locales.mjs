@@ -9,8 +9,8 @@
 // The tool rewrites what every service of the family has — the <head> (<html lang>, the title, the
 // description, the canonical address, the og: and twitter: tags, the JSON-LD description) and the
 // language switch of the bar. This file gives it what only this page knows: the card of a language
-// and the rules of the body — the skip link, the theme menu, the heading, the intro, the footer's
-// privacy line and its thanks link.
+// and the rules of the body — the skip link, the theme menu, the heading, the intro, the
+// machine-translation note, the footer's privacy line and its thanks link.
 //
 // Every word comes from site/src/i18n/<lang>.js, the strings the page's script sets after load, so
 // the text of a language has one home and a reader without JavaScript gets the same page as one
@@ -31,8 +31,11 @@ const attr = value => text(value).replace(/"/g, '&quot;');
 // site/index.html, the markup on the page of the language]. The Russian intro moves into a
 // <template lang="ru"> at the start of the intro block: the page reads the Russian copy from the
 // markup (russianIntro in site/src/app.js), so switching to Russian in place still has it, and a
-// <template> is never rendered or read as the page's text.
-export function bodyRules(s) {
+// <template> is never rendered or read as the page's text. `lang` is the page's language: the note
+// under the intro that a machine translated the page (#machine-note) is in every page in its words,
+// shown on /uz/ only — the page says so before a reader trusts a word of it, as Good Pass and
+// s.morgunov.tech/uz/privacy do. src/app.js does the same after a switch in place.
+export function bodyRules(s, lang) {
   return [
     ['skip link', /<a href="#main" class="skip-link" id="skipLink">[^<]*<\/a>/, `<a href="#main" class="skip-link" id="skipLink">${text(s.chrome.skip)}</a>`],
     ['theme button', /id="theme-toggle" aria-label="[^"]*"/, `id="theme-toggle" aria-label="${attr(s.chrome.changeTheme)}"`],
@@ -42,8 +45,10 @@ export function bodyRules(s) {
       (_, open, close) => `${open}${text(label)}${close}`
     ]),
     ['heading', /<h1 id="introTitle" class="intro-title">[^<]*<\/h1>/, `<h1 id="introTitle" class="intro-title">${text(s.introTitle)}</h1>`],
-    ['intro', /(<div id="introText" class="small intro-content--rich">)([\s\S]*?)(<\/div>\n {2}<\/section>)/,
+    ['intro', /(<div id="introText" class="small intro-content--rich">)([\s\S]*?)(<\/div>\n {4}<!-- Shown on \/uz\/ only)/,
       (_, open, ru, close) => `${open}<template lang="ru">${ru}</template>${s.introRichHtml}${close}`],
+    ['machine-translation note', /<p class="machine-note" id="machine-note" hidden>[^<]*<\/p>/,
+      `<p class="machine-note" id="machine-note"${lang === 'uz' ? '' : ' hidden'}>${text(s.machineNote)}</p>`],
     ['footer privacy line', /<span class="v4-foot-privacy" id="footerPrivacy">[^<]*<\/span>/, `<span class="v4-foot-privacy" id="footerPrivacy">${text(s.footerPrivacy)}</span>`],
     // The family's «say thanks or report a bug» link (ds/v1/USAGE.md, since v4.23.0 of the origin):
     // the English page links /en/thanks, the others the Russian /thanks.
@@ -51,15 +56,15 @@ export function bodyRules(s) {
   ];
 }
 
-const page = (s, locale) => ({
+const page = (s, lang, locale) => ({
   site: SITE,
   locale,
   title: s.meta.title,
   description: s.meta.description,
   ...CARD_EN,
   changeLanguage: s.chrome.changeLanguage,
-  rules: bodyRules(s)
+  rules: bodyRules(s, lang)
 });
 
 // One entry per language; the key is the language and the folder of its page.
-export const pages = { en: page(en, 'en_US'), uz: page(uz, 'uz_UZ') };
+export const pages = { en: page(en, 'en', 'en_US'), uz: page(uz, 'uz', 'uz_UZ') };
