@@ -36,8 +36,8 @@ export default {
             <li>On “Leave a mark” at step 6: one random number, kept for a day in five places of your browser, to show
               which of them survive clearing cookies. It is sent nowhere; only the cookie copy goes, as every cookie does,
               with requests to this site’s server, which neither reads nor keeps it.</li>
-            <li>On “Yes, run them” in the tests with third-party services, after step 6: requests to bash.ws (the DNS leak
-              test), ipify (IPv6) and Cloudflare’s STUN server (WebRTC). They see your IP address and browser, and bash.ws
+            <li>On “Yes, run them” in the tests with third-party services, after step 6: requests to ipleak.net (the DNS leak
+              test, a service of AirVPN), ipify (IPv6) and Cloudflare’s STUN server (WebRTC). They see your IP address and browser, and ipleak.net
               also the addresses of your DNS servers. Before the button the page contacts none of them; the consent is not stored.</li>
           </ul>
         </details>
@@ -211,7 +211,7 @@ export default {
     hosts: 'Addresses',
     policy: 'Privacy policy',
     services: {
-      dns: { test: 'DNS leak test', sees: 'Sees your IP address and browser, and the addresses of the DNS servers that look up sites for you. Under its policy it keeps the IP and visit data for no stated period and may share them with contractors for analytics.' },
+      dns: { test: 'DNS leak test', sees: 'A service of AirVPN. Sees your IP address and browser, and the addresses of the DNS servers that look up sites for you. ipleak.net has no policy of its own; under AirVPN’s policy (the link here) IP addresses are not written to disk and stay in memory only as long as the service needs them.' },
       ipv6: { test: 'IPv6 test', sees: 'Sees your IP address — IPv6 and IPv4 — and browser. It says it logs nothing about visitors.' },
       stun: { test: 'WebRTC test', sees: 'The STUN server of Cloudflare, which also hosts this page. Sees your IP address: that is what it sends back.' }
     },
@@ -224,7 +224,7 @@ export default {
     tests: {
       dns: {
         title: 'DNS leak',
-        yourIp: 'Your address as bash.ws saw it',
+        yourIp: 'Your address as ipleak.net saw it',
         resolvers: 'Who looked up the sites',
         result: 'Result',
         badge: { noAnswer: 'No answer', same: 'No leak', public: 'No leak', other: 'Check this', leak: 'Looks like a leak' },

@@ -35,7 +35,7 @@ export default {
               keladi: har qanday server kabi u IP manzilingiz va brauzeringizni ko‘radi, lekin cookie qo‘ymaydi va
               analitika yuritmaydi. Bu so‘rovlar barmoq izingiz haqida hech narsa olib ketmaydi.</li>
             <li>6-qadamdagi «Belgi qoldirish» tugmasi bosilganda, brauzeringizning beshta joyidan qaysilari cookie fayllar tozalanganidan so‘ng saqlanib qolishini ko‘rsatish uchun, ularga bir sutkaga bitta tasodifiy son yoziladi. U hech qayerga yuborilmaydi: faqatgina belgisi bor cookie, har qanday cookie kabi, so‘rovlar bilan birga ushbu sayt serveriga ketadi, biroq server uni o‘qimaydi va saqlamaydi.</li>
-            <li>6-qadamdan keyin tashqi xizmatlar yordamidagi tekshiruvlarda «Ha, ishga tushirish» tugmasi bosilganda — bash.ws (DNS sizib chiqishini tekshirish), ipify (IPv6) va Cloudflare STUN serveriga (WebRTC) so‘rovlar yuboriladi. Ular sizning IP manzilingiz va brauzeringizni, bash.ws esa DNS serverlaringiz manzillarini ham ko‘radi. Tugma bosilgunga qadar sahifa ularga murojaat qilmaydi; rozilik saqlab qolinmaydi.</li>
+            <li>6-qadamdan keyin tashqi xizmatlar ishtirokidagi tekshiruvlarda «Ha, ishga tushirish» tugmasi bosilganda ipleak.net (DNS sizib chiqishini tekshirish, AirVPN xizmati), ipify (IPv6) va Cloudflare STUN-serveriga (WebRTC) so‘rovlar yuboriladi. Ular sizning IP-manzilingiz va brauzeringizni, ipleak.net esa qo‘shimcha ravishda DNS-serverlaringiz manzillarini ham ko‘radi. Tugma bosilgunga qadar sahifa ularga murojaat qilmaydi; rozilik saqlab qolinmaydi.</li>
           </ul>
         </details>
       </section>
@@ -208,7 +208,7 @@ export default {
     hosts: 'Manzillar',
     policy: 'Maxfiylik siyosati',
     services: {
-      dns: { test: 'DNS sizib chiqishini tekshirish', sees: 'IP-manzilingiz va brauzeringizni, shuningdek, siz uchun saytlarni qidiradigan DNS-serverlarning manzillarini ko‘radi. O‘z siyosatiga ko‘ra, IP va tashrif haqidagi ma’lumotlarni noma’lum muddatga saqlaydi hamda ularni tahlil qilish uchun pudratchilarga uzatishi mumkin.' },
+      dns: { test: 'DNS sizib chiqishini tekshirish', sees: 'AirVPN kompaniyasining xizmati. IP-manzilingiz va brauzeringizni, shuningdek, siz uchun saytlarni qidiradigan DNS-serverlarning manzillarini ko‘radi. ipleak.net’ning o‘z siyosati yo‘q; AirVPN siyosatiga ko‘ra (havola yonida) IP-manzillar disklarga yozilmaydi va faqat ishlash uchun zarur bo‘lgan vaqtdagina xotirada saqlanadi.' },
       ipv6: { test: 'IPv6 tekshiruvi', sees: 'IP-manzilingizni — IPv6 va IPv4’ni — hamda brauzeringizni ko‘radi. Tashrif buyuruvchilar haqida hech narsani yozib olmasligini ta’kidlaydi.' },
       stun: { test: 'WebRTC tekshiruvi', sees: 'Ushbu sahifa joylashgan Cloudflare kompaniyasining STUN-serveri. IP-manzilingizni ko‘radi va javob tariqasida aynan uni qaytaradi.' }
     },
@@ -221,7 +221,7 @@ export default {
     tests: {
       dns: {
         title: 'DNS sizib chiqishi',
-        yourIp: 'bash.ws uchun manzilingiz',
+        yourIp: 'ipleak.net uchun manzilingiz',
         resolvers: 'Sayt manzillarini kim qidirdi',
         result: 'Natija',
         badge: { noAnswer: 'Xizmat javob bermadi', same: 'Sizib chiqish yo‘q', public: 'Sizib chiqish yo‘q', other: 'Tekshiring', leak: 'Sizib chiqishga o‘xshaydi' },

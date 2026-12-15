@@ -491,32 +491,40 @@ function makeBinaryResponse(size) {
 }
 
 let markFileCached = false;
-// The third-party services of the block after step 6: bash.ws (DNS leak), ipify (IPv6, IPv4).
-// thirdPartyDown makes all of them unreachable; ipv6Answer null is a network without IPv6.
+// The third-party services of the block after step 6: ipleak.net (DNS leak), ipify (IPv6, IPv4).
+// thirdPartyDown makes all of them unreachable; ipv6Answer null is a network without IPv6;
+// ipleakUnnamed makes ipleak.net unable to name a resolver's network.
 let thirdPartyDown = false;
 let ipv6Answer = '2001:db8:1:2::5';
-const BASH_ID = 'abc123def4567890';
-let bashLookups = 0;
-let bashAnswer = [
-  { ip: '198.51.100.2', country: 'uz', country_name: 'Uzbekistan', asn: 'AS8193 Uzbektelekom', org: 'Uzbektelekom', type: 'ip' },
-  { ip: '198.51.100.53', country: 'uz', country_name: 'Uzbekistan', asn: 'AS8193 Uzbektelekom', org: 'Uzbektelekom', type: 'dns' },
-  { ip: '172.253.0.1', country: 'us', country_name: 'United States', asn: 'AS15169 Google LLC', org: 'Google LLC', type: 'dns' },
-  { ip: 'DNS is not leaked.', country: '', country_name: '', asn: '', org: '', type: 'conclusion' }
-];
+let ipleakUnnamed = false;
+let ipleakLookups = 0;
+const ipleakSessions = new Set();
+const IPLEAK_INFO = {
+  '198.51.100.2': { as_number: 8193, isp_name: 'Uzbektelekom', country_code: 'UZ' },
+  '198.51.100.53': { as_number: 8193, isp_name: 'Uzbektelekom', country_code: 'UZ' },
+  '172.253.0.1': { as_number: 15169, isp_name: 'Google LLC', country_code: 'US' }
+};
 async function fetchStub(url, options = {}) {
   const target = String(url);
   fetchLog.push({ url: target, options });
-  if (/^https:\/\/([^/]+\.)?bash\.ws[/?]/.test(target) || /^https:\/\/api6?\.ipify\.org[/?]/.test(target)) {
+  if (/^https:\/\/([^/]+\.)?ipleak\.net\//.test(target) || /^https:\/\/api6?\.ipify\.org[/?]/.test(target)) {
     if (thirdPartyDown) throw new TypeError('Failed to fetch');
     assert.equal(options.credentials, 'omit', `${target}: no cookies`);
     assert.equal(options.referrerPolicy, 'no-referrer', `${target}: no Referer`);
-    if (target === 'https://bash.ws/id') return { ok: true, status: 200, headers: makeHeaders({}), text: async () => `${BASH_ID}\n` };
-    if (new RegExp(`^https://([1-9]|10)\\.${BASH_ID}\\.bash\\.ws/$`).test(target)) {
-      assert.equal(options.mode, 'no-cors');
-      bashLookups += 1;
-      throw new TypeError('Failed to fetch');
+    const lookup = /^https:\/\/([a-z0-9]{40})-([1-9]|10)\.ipleak\.net\/dnsdetection\/$/.exec(target);
+    if (lookup) {
+      // The hits of the session so far: the first lookup is seen by the provider's resolver only.
+      ipleakLookups += 1;
+      ipleakSessions.add(lookup[1]);
+      const ip = lookup[2] === '1' ? { '198.51.100.53': 1 } : { '198.51.100.53': 2, '172.253.0.1': 1 };
+      return makeJsonResponse({ session: lookup[1], ip });
     }
-    if (target === `https://bash.ws/dnsleak/test/${BASH_ID}?json`) return makeJsonResponse(bashAnswer);
+    if (target === 'https://ipleak.net/json/') return makeJsonResponse({ ip: '198.51.100.2', query_type: 'myip', ...IPLEAK_INFO['198.51.100.2'] });
+    const info = /^https:\/\/ipleak\.net\/json\/([0-9a-f:.]+)$/.exec(target);
+    if (info) {
+      if (ipleakUnnamed || !IPLEAK_INFO[info[1]]) return { ok: false, status: 404, headers: makeHeaders({}), json: async () => ({}) };
+      return makeJsonResponse({ ip: info[1], query_text: info[1], query_type: 'ip', ...IPLEAK_INFO[info[1]] });
+    }
     if (target === 'https://api6.ipify.org?format=json') {
       if (!ipv6Answer) throw new TypeError('Failed to fetch');
       return makeJsonResponse({ ip: ipv6Answer });
@@ -1407,30 +1415,31 @@ const waitFor = async (cond, label) => {
   assert.ok(/забыто всё/.test(stepText(6)), 'a mark left from this tab and found nowhere: everything was forgotten');
   state.markLeft = false;
 
-  // The tests with third-party services: nothing reaches bash.ws, ipify or a STUN server before
+  // The tests with third-party services: nothing reaches ipleak.net, ipify or a STUN server before
   // the button — the start-up, the probes, the network check and the mark have all run by now —
   // and the block names every service, what it sees and its policy before the button.
   {
-    const thirdPartyUrl = /^https:\/\/([^/]+\.)?(bash\.ws|api6\.ipify\.org|api\.ipify\.org)([/?]|$)/;
+    const thirdPartyUrl = /^https:\/\/([^/]+\.)?(ipleak\.net|api6\.ipify\.org|api\.ipify\.org)([/?]|$)/;
     assert.ok(!fetchLog.some(entry => thirdPartyUrl.test(entry.url)), 'nothing goes to the third-party services before the button');
     assert.ok(!rtcConfigs.some(config => config.iceServers?.length), 'no STUN server before the button');
     assert.ok(rtcConfigs.length > 0, 'the start-up WebRTC probe ran, without a STUN server');
     const tpEl = () => walkEl.children.find(c => c.id === 'third-party');
     const tpText = () => textOf(tpEl()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     assert.ok(/Проверки со сторонними сервисами/.test(tpText()), tpText());
-    for (const name of ['bash.ws', 'ipify', 'Cloudflare STUN', 'api6.ipify.org', 'stun.cloudflare.com', 'Видит ваш IP-адрес', 'без указанного срока', 'согласие только на этот запуск']) assert.ok(tpText().includes(name), `the block names ${name}`);
-    assert.deepEqual(tpEl().querySelectorAll('a').map(a => a.href), ['https://bash.ws/privacy', 'https://www.ipify.org/', 'https://www.cloudflare.com/privacypolicy/'], 'a policy link for every service');
+    for (const name of ['ipleak.net', 'Сервис компании AirVPN', 'Своей политики у ipleak.net нет', 'не записываются на диски', 'ipify', 'Cloudflare STUN', 'api6.ipify.org', 'stun.cloudflare.com', 'Видит ваш IP-адрес', 'согласие только на этот запуск']) assert.ok(tpText().includes(name), `the block names ${name}`);
+    assert.deepEqual(tpEl().querySelectorAll('a').map(a => a.href), ['https://airvpn.org/privacy/', 'https://www.ipify.org/', 'https://www.cloudflare.com/privacypolicy/'], 'a policy link for every service, AirVPN\'s for ipleak.net');
     const runButton = () => tpEl().querySelector('[data-action="run-third-party"]');
     assert.equal(runButton().textContent, 'Да, запустить');
     assert.ok(!tpEl().querySelector('.tracker-verdict'), 'no verdict before the button');
     assert.equal(state.thirdParty.status, 'idle');
 
-    // The button: the three tests, one verdict each. bash.ws sees ten lookups; the resolvers are
+    // The button: the three tests, one verdict each. ipleak.net sees ten lookups of one session; the resolvers are
     // the provider's own and Google's (no leak); there is an IPv6; STUN sees an address that no
     // site saw — the WebRTC leak.
     await app.handleThirdParty();
     await settle();
-    assert.equal(bashLookups, 10, 'ten lookups for bash.ws');
+    assert.equal(ipleakLookups, 10, 'ten lookups for ipleak.net');
+    assert.equal(ipleakSessions.size, 1, 'one session for the ten lookups');
     assert.ok(rtcConfigs.some(config => config.iceServers?.[0]?.urls === 'stun:stun.cloudflare.com:3478'), 'the STUN server is Cloudflare\'s');
     assert.equal(state.thirdParty.status, 'done');
     assert.equal(state.thirdParty.dns.resolvers.length, 2);
@@ -1439,8 +1448,8 @@ const waitFor = async (cond, label) => {
     assert.ok(/Адреса сайтов ищет публичный DNS-сервис: Google LLC \(US\)/.test(tpText()), tpText());
     assert.ok(/У вас два адреса: IPv6 2001:db8:1:2::5 и IPv4 198\.51\.100\.2/.test(tpText()), tpText());
     assert.ok(/Через WebRTC любой сайт может узнать адрес 203\.0\.113\.9/.test(tpText()), tpText());
-    assert.ok(!/DNS is not leaked/.test(tpText()), 'bash.ws\'s own conclusion is not shown');
-    assert.ok(![...localStore.keys(), ...sessionStore.keys(), ...cookieStore.keys()].some(key => /third|consent|bash|ipify/i.test(key)), 'the consent is stored nowhere');
+    assert.deepEqual(state.thirdParty.dns.ip, { ip: '198.51.100.2', asn: 8193, org: 'Uzbektelekom', country: 'UZ' }, 'the address ipleak.net saw, with its network');
+    assert.ok(![...localStore.keys(), ...sessionStore.keys(), ...cookieStore.keys()].some(key => /third|consent|ipleak|ipify/i.test(key)), 'the consent is stored nowhere');
     await app.render('en');
     await settle();
     assert.ok(/Site names are looked up by a public DNS service: Google LLC \(US\)/.test(tpText()) && /Looks like a leak/.test(tpText()), tpText());
@@ -1667,21 +1676,41 @@ const waitFor = async (cond, label) => {
     const tp = await import(moduleUrl('./site/src/thirdparty.js'));
     assert.equal(tp.asnOf('AS49714 Edge Technology Plus'), 49714);
     assert.equal(tp.asnOf(''), null);
-    // The shape bash.ws answers with, from a real run (addresses replaced by documentation ones).
-    const sample = [
-      { ip: '2001:db8:a081:1::21', country: 'uz', country_name: 'Uzbekistan', asn: 'AS49714 Edge Technology Plus d.o.o. Beograd', org: 'Edge Technology Plus d.o.o. Beograd', type: 'ip' },
-      { ip: '2001:db8:8050:b::2', country: 'uz', country_name: 'Uzbekistan', asn: 'AS49714 Edge Technology Plus d.o.o. Beograd', org: 'Edge Technology Plus d.o.o. Beograd', type: 'dns' },
-      { ip: '192.0.2.10', country: 'uz', country_name: 'Uzbekistan', asn: 'AS12365 JC LLC Sarkor-Telecom', org: 'JC LLC Sarkor-Telecom', type: 'dns' },
-      { ip: '192.0.2.10', country: 'uz', country_name: 'Uzbekistan', asn: 'AS12365 JC LLC Sarkor-Telecom', org: 'JC LLC Sarkor-Telecom', type: 'dns' },
-      { ip: 'DNS may be leaking.', country: '', country_name: '', asn: '', org: '', type: 'conclusion' }
+    // The shapes ipleak.net answers with, from a real run (addresses replaced by documentation ones).
+    const session = tp.dnsSession();
+    assert.match(session, /^[a-z0-9]{40}$/);
+    assert.notEqual(tp.dnsSession(), session, 'a new session every run');
+    const answers = [
+      { session, ip: { '2001:db8:8050:b::2': 1 } },
+      { session, ip: { '2001:db8:8050:b::2': 2, '192.0.2.10': 1 } },
+      { session: 'someone-else', ip: { '203.0.113.66': 1 } },
+      { session, ip: { '<b>': 1 } },
+      null
     ];
-    const parsed = tp.parseDnsLeak(sample);
-    assert.equal(parsed.status, 'done');
-    assert.equal(parsed.ip.asn, 49714);
-    assert.deepEqual(parsed.resolvers.map(r => [r.asn, r.country]), [[49714, 'UZ'], [12365, 'UZ']], 'one resolver once');
-    assert.deepEqual(tp.parseDnsLeak([]), { status: 'noAnswer' });
-    assert.deepEqual(tp.parseDnsLeak({ error: 'x' }), { status: 'noAnswer' });
-    assert.deepEqual(tp.parseDnsLeak([sample[0], sample[4]]), { status: 'noAnswer' }, 'no lookup seen: the service is not read as "no leak"');
+    assert.deepEqual(tp.resolverIps(answers, session), ['2001:db8:8050:b::2', '192.0.2.10'], 'every resolver once, of this session only, addresses only');
+    assert.deepEqual(tp.resolverIps([{ session, ip: {} }], session), [], 'no lookup seen');
+    const you = tp.parseIpInfo({ as_number: 49714, isp_name: 'Edge Technology Plus d.o.o. Beograd', country_code: 'uz', ip: '2001:db8:a081:1::21', query_type: 'myip' });
+    assert.deepEqual(you, { ip: '2001:db8:a081:1::21', asn: 49714, org: 'Edge Technology Plus d.o.o. Beograd', country: 'UZ' });
+    assert.equal(tp.parseIpInfo({}), null);
+    assert.deepEqual(tp.parseIpInfo(null, '192.0.2.10'), { ip: '192.0.2.10', asn: null, org: '', country: '' });
+    const parsed = {
+      status: 'done',
+      ip: you,
+      resolvers: [
+        tp.parseIpInfo({ ip: '2001:db8:8050:b::2', as_number: 49714, isp_name: 'Edge Technology Plus d.o.o. Beograd', country_code: 'UZ' }),
+        tp.parseIpInfo({ query_text: '192.0.2.10', as_number: 12365, isp_name: 'JC LLC Sarkor-Telecom', country_code: 'UZ' })
+      ]
+    };
+    // A resolver ipleak.net cannot name is kept by its address, and judged by it.
+    ipleakUnnamed = true;
+    const unnamed = await tp.runDnsLeakTest();
+    ipleakUnnamed = false;
+    assert.equal(unnamed.status, 'done');
+    assert.deepEqual(unnamed.resolvers.map(r => [r.ip, r.org]), [['198.51.100.53', ''], ['172.253.0.1', '']]);
+    assert.equal(tp.dnsVerdict(unnamed, { own: { ips: ['198.51.100.53'] } }).other[0], '172.253.0.1', 'an unnamed resolver is named by its address');
+    thirdPartyDown = true;
+    assert.deepEqual(await tp.runDnsLeakTest(), { status: 'noAnswer' }, 'ipleak.net down: no answer, not "no leak"');
+    thirdPartyDown = false;
     const other = tp.dnsVerdict(parsed);
     assert.equal(other.kind, 'other');
     assert.deepEqual(other.same, ['Edge Technology Plus d.o.o. Beograd (UZ)']);

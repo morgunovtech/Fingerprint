@@ -1,4 +1,4 @@
-// Tests with third-party services, after step 6: a DNS leak test through bash.ws, an IPv6 check
+// Tests with third-party services, after step 6: a DNS leak test through ipleak.net, an IPv6 check
 // through ipify and a WebRTC check with Cloudflare's STUN server. These are the only requests of
 // the page to hosts other than its own and s.morgunov.tech, and they go out only from the button
 // "Yes, run them" (app.js, handleThirdParty), never at start-up; the block names every host and what
@@ -7,17 +7,21 @@
 
 import { fetchWithTimeout } from './network.js?v=4.6.0';
 
-export const BASH_WS = 'https://bash.ws';
+export const IPLEAK = 'https://ipleak.net';
 export const IPV6_URL = 'https://api6.ipify.org?format=json';
 export const IPV4_URL = 'https://api.ipify.org?format=json';
 export const STUN_URL = 'stun:stun.cloudflare.com:3478';
-// bash.ws counts the DNS lookups of 1.<id>.bash.ws … 10.<id>.bash.ws; its own test makes ten.
+// ipleak.net counts the DNS lookups of <session>-1.ipleak.net … <session>-10.ipleak.net.
 export const DNS_LOOKUPS = 10;
+// At most this many resolvers are named (one /json/<ip> request each); a resolver past it is still
+// counted in the verdict by its address.
+export const MAX_NAMED = 8;
 
 // Every service the block contacts, in the order the block lists them; the words are i18n's
 // thirdParty.services[key].
 export const SERVICES = [
-  { key: 'dns', name: 'bash.ws', hosts: ['bash.ws', `1–${DNS_LOOKUPS}.<id>.bash.ws`], policy: 'https://bash.ws/privacy' },
+  // ipleak.net is AirVPN's and has no policy of its own: the link is AirVPN's privacy notice.
+  { key: 'dns', name: 'ipleak.net', hosts: ['ipleak.net', `<id>-1…${DNS_LOOKUPS}.ipleak.net`], policy: 'https://airvpn.org/privacy/' },
   { key: 'ipv6', name: 'ipify', hosts: ['api6.ipify.org', 'api.ipify.org'], policy: 'https://www.ipify.org/' },
   { key: 'stun', name: 'Cloudflare STUN', hosts: ['stun.cloudflare.com'], policy: 'https://www.cloudflare.com/privacypolicy/' }
 ];
@@ -28,40 +32,56 @@ export const PUBLIC_RESOLVERS = { 15169: 'Google', 13335: 'Cloudflare', 19281: '
 
 const quiet = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' };
 
-/* ---- DNS leak: bash.ws ---- */
+/* ---- DNS leak: ipleak.net ---- */
 
 export function asnOf(value) {
   const match = /^(?:AS)?(\d+)\b/i.exec(String(value ?? '').trim());
   return match ? Number(match[1]) : null;
 }
 
-// bash.ws answers [{ip, country, country_name, asn, org, type: ip|dns|conclusion}]. The page keeps
-// the visitor's address as bash.ws saw it and the resolvers; bash.ws's own English conclusion is
-// not shown — the verdict is the page's (dnsVerdict).
-export function parseDnsLeak(entries) {
-  if (!Array.isArray(entries)) return { status: 'noAnswer' };
-  const pick = entry => ({
-    ip: String(entry.ip || ''),
-    asn: asnOf(entry.asn),
-    org: String(entry.org || '').trim() || String(entry.asn || '').replace(/^AS\d+\s*/i, '').trim(),
-    country: String(entry.country || '').toUpperCase()
-  });
-  const you = entries.find(entry => entry?.type === 'ip');
-  const seen = new Set();
-  const resolvers = entries.filter(entry => entry?.type === 'dns' && entry.ip && !seen.has(entry.ip) && seen.add(entry.ip)).map(pick);
-  if (!resolvers.length) return { status: 'noAnswer' };
-  return { status: 'done', ip: you ? pick(you) : null, resolvers };
+const ADDRESS = /^[0-9a-f:.]{3,45}$/i;
+
+// A session of 40 letters and digits, as ipleak.net's own page makes: every lookup of
+// <session>-<n>.ipleak.net is counted under it.
+export function dnsSession() {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(40)), b => abc[b % abc.length]).join('');
 }
 
-export async function runDnsLeakTest({ timeout = 8000, lookupTimeout = 4000 } = {}) {
+// /dnsdetection/ answers {session, ip: {<resolver address>: hits}}, the hits of the whole session so
+// far; the resolvers are every address any answer of this session named.
+export function resolverIps(answers, session) {
+  const ips = [];
+  for (const answer of answers) {
+    if (!answer || typeof answer.ip !== 'object' || (session && answer.session && answer.session !== session)) continue;
+    for (const ip of Object.keys(answer.ip)) if (ADDRESS.test(ip) && !ips.includes(ip)) ips.push(ip);
+  }
+  return ips;
+}
+
+// /json/ and /json/<ip> answer {ip, as_number, isp_name, country_code, …}.
+export function parseIpInfo(info, fallbackIp = '') {
+  const ip = String(info?.ip || info?.query_text || fallbackIp || '');
+  if (!ip) return null;
+  return { ip, asn: asnOf(info?.as_number), org: String(info?.isp_name || '').trim(), country: String(info?.country_code || '').toUpperCase() };
+}
+
+export async function runDnsLeakTest({ timeout = 8000, lookupTimeout = 5000 } = {}) {
   try {
-    const id = (await (await fetchWithTimeout(`${BASH_WS}/id`, { ...quiet, timeout })).text()).trim();
-    if (!/^[0-9a-z]{6,64}$/i.test(id)) return { status: 'noAnswer' };
-    // Only the lookups matter: the connections that follow them fail, and that is expected.
-    await Promise.allSettled(Array.from({ length: DNS_LOOKUPS }, (_, i) =>
-      fetchWithTimeout(`https://${i + 1}.${id}.bash.ws/`, { ...quiet, mode: 'no-cors', timeout: lookupTimeout })));
-    const entries = await (await fetchWithTimeout(`${BASH_WS}/dnsleak/test/${id}?json`, { ...quiet, timeout })).json();
-    return parseDnsLeak(entries);
+    const session = dnsSession();
+    const json = (url, ms) => fetchWithTimeout(url, { ...quiet, timeout: ms }).then(resp => resp.json());
+    const answers = await Promise.allSettled(Array.from({ length: DNS_LOOKUPS }, (_, i) =>
+      json(`https://${session}-${i + 1}.ipleak.net/dnsdetection/`, lookupTimeout)));
+    const ips = resolverIps(answers.filter(a => a.status === 'fulfilled').map(a => a.value), session);
+    if (!ips.length) return { status: 'noAnswer' };
+    // Names of the networks; an address ipleak.net cannot name is kept as it is.
+    const name = ip => json(`${IPLEAK}/json/${ip}`, timeout).then(info => parseIpInfo(info, ip)).catch(() => null);
+    const [you, ...named] = await Promise.all([
+      json(`${IPLEAK}/json/`, timeout).then(info => parseIpInfo(info)).catch(() => null),
+      ...ips.slice(0, MAX_NAMED).map(name)
+    ]);
+    const resolvers = ips.map((ip, i) => named[i] || { ip, asn: null, org: '', country: '' });
+    return { status: 'done', ip: you, resolvers };
   } catch (_) {
     return { status: 'noAnswer' };
   }
@@ -73,7 +93,7 @@ export async function runDnsLeakTest({ timeout = 8000, lookupTimeout = 4000 } = 
 //   other  — another network as well, with no sign of a VPN: usually the provider's or the
 //            router's resolvers, a leak only if a VPN is on;
 //   leak   — the same with a VPN seen at step 3: the classic DNS leak past the tunnel;
-//   noAnswer — bash.ws did not answer or saw no lookup: never reported as "no leak".
+//   noAnswer — ipleak.net did not answer or saw no lookup: never reported as "no leak".
 // own: the visitor's other addresses and networks the page knows (the Worker's at step 3, ipify's
 // IPv4 and IPv6) — a visitor with IPv4 at one provider and IPv6 at another has both as "yours".
 export function dnsVerdict(result, { vpn = false, own = {} } = {}) {
@@ -82,7 +102,7 @@ export function dnsVerdict(result, { vpn = false, own = {} } = {}) {
   const ownIps = [result.ip?.ip, ...(own.ips || [])].filter(Boolean);
   const groups = [];
   for (const resolver of result.resolvers) {
-    const key = resolver.asn ?? resolver.org;
+    const key = resolver.asn ?? (resolver.org || resolver.ip);
     let group = groups.find(g => g.key === key);
     if (!group) groups.push(group = { key, asn: resolver.asn, org: resolver.org || (resolver.asn ? `AS${resolver.asn}` : resolver.ip), countries: [], ips: [] });
     group.ips.push(resolver.ip);
@@ -92,7 +112,7 @@ export function dnsVerdict(result, { vpn = false, own = {} } = {}) {
   const same = groups.filter(g => (g.asn != null && ownAsns.has(g.asn)) || g.ips.some(ip => ownIps.some(o => sameAddress(ip, o))));
   const pub = groups.filter(g => !same.includes(g) && PUBLIC_RESOLVERS[g.asn]);
   const other = groups.filter(g => !same.includes(g) && !pub.includes(g));
-  // yours: every network of the visitor's own that looked up names, or the network bash.ws saw.
+  // yours: every network of the visitor's own that looked up names, or the network ipleak.net saw.
   const base = { yours: (same.length ? same.map(g => g.org).join(', ') : result.ip?.org) || null, same: same.map(name), public: pub.map(name), other: other.map(name) };
   if (other.length) return { kind: vpn ? 'leak' : 'other', ...base };
   if (pub.length) return { kind: 'public', ...base };
@@ -167,7 +187,7 @@ function sameAddress(a, b) {
   return a.includes(':') ? ipv6Prefix(a) === ipv6Prefix(b) : a === b;
 }
 
-// refs: the addresses sites see — the Worker's at step 3, bash.ws's, ipify's. An srflx address is
+// refs: the addresses sites see — the Worker's at step 3, ipleak.net's, ipify's. An srflx address is
 // compared with the references of its own family (IPv4 with IPv4, IPv6 by its /64); one with no
 // reference of its family is shown but not judged.
 export function stunVerdict(result, refs = []) {

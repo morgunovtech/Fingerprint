@@ -130,7 +130,7 @@ export async function handleMark(action) {
 
 /* ---- Tests with third-party services (after step 6) ---- */
 
-// The one place the page contacts bash.ws, ipify and Cloudflare's STUN server: the button "Yes, run
+// The one place the page contacts ipleak.net, ipify and Cloudflare's STUN server: the button "Yes, run
 // them", which is the visitor's consent for this run only. The three tests run side by side and
 // each redraws the walk when its answer comes; the consent is not stored.
 export async function handleThirdParty() {
