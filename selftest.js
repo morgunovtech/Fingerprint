@@ -1687,6 +1687,15 @@ const waitFor = async (cond, label) => {
     assert.deepEqual(other.same, ['Edge Technology Plus d.o.o. Beograd (UZ)']);
     assert.deepEqual(other.other, ['JC LLC Sarkor-Telecom (UZ)']);
     assert.equal(tp.dnsVerdict(parsed, { vpn: true }).kind, 'leak', 'with a VPN, another network is a leak');
+    const sarkor = parsed.resolvers.find(r => r.asn === 12365);
+    assert.equal(tp.dnsVerdict(parsed, { own: { ips: [sarkor.ip] } }).kind, 'same', 'a resolver at the visitor\'s own IPv4 is the visitor\'s provider');
+    assert.equal(tp.dnsVerdict(parsed, { own: { asns: ['AS12365'] } }).kind, 'same', 'the network of the visitor\'s other address is theirs too');
+    assert.equal(tp.dnsVerdict(parsed, { own: { asns: [12365] } }).kind, 'same', 'an ASN as a number');
+    assert.deepEqual(tp.dnsVerdict(parsed, { own: { ips: [sarkor.ip] } }).same, ['Edge Technology Plus d.o.o. Beograd (UZ)', 'JC LLC Sarkor-Telecom (UZ)']);
+    assert.equal(tp.dnsVerdict(parsed, { own: { ips: [sarkor.ip] } }).yours, 'Edge Technology Plus d.o.o. Beograd, JC LLC Sarkor-Telecom', 'the verdict names both of the visitor\'s networks');
+    assert.equal(tp.asnOf('AS49714 Edge'), 49714);
+    assert.equal(tp.asnOf(12365), 12365);
+    assert.equal(tp.asnOf('Google'), null);
     assert.equal(tp.dnsVerdict({ ...parsed, resolvers: parsed.resolvers.slice(0, 1) }).kind, 'same');
     assert.equal(tp.dnsVerdict({ ...parsed, resolvers: [{ ip: '8.8.8.8', asn: 15169, org: 'Google LLC', country: 'US' }] }, { vpn: true }).kind, 'public', 'a public resolver is not a leak');
     assert.equal(tp.dnsVerdict({ status: 'noAnswer' }).kind, 'noAnswer');

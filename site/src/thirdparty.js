@@ -31,7 +31,7 @@ const quiet = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-refe
 /* ---- DNS leak: bash.ws ---- */
 
 export function asnOf(value) {
-  const match = /^AS(\d+)/i.exec(String(value || '').trim());
+  const match = /^(?:AS)?(\d+)\b/i.exec(String(value ?? '').trim());
   return match ? Number(match[1]) : null;
 }
 
@@ -74,21 +74,26 @@ export async function runDnsLeakTest({ timeout = 8000, lookupTimeout = 4000 } = 
 //            router's resolvers, a leak only if a VPN is on;
 //   leak   — the same with a VPN seen at step 3: the classic DNS leak past the tunnel;
 //   noAnswer — bash.ws did not answer or saw no lookup: never reported as "no leak".
-export function dnsVerdict(result, { vpn = false } = {}) {
+// own: the visitor's other addresses and networks the page knows (the Worker's at step 3, ipify's
+// IPv4 and IPv6) — a visitor with IPv4 at one provider and IPv6 at another has both as "yours".
+export function dnsVerdict(result, { vpn = false, own = {} } = {}) {
   if (result?.status !== 'done') return { kind: 'noAnswer' };
-  const yourAsn = result.ip?.asn ?? null;
+  const ownAsns = new Set([result.ip?.asn, ...(own.asns || []).map(asnOf)].filter(a => a != null));
+  const ownIps = [result.ip?.ip, ...(own.ips || [])].filter(Boolean);
   const groups = [];
   for (const resolver of result.resolvers) {
     const key = resolver.asn ?? resolver.org;
     let group = groups.find(g => g.key === key);
-    if (!group) groups.push(group = { key, asn: resolver.asn, org: resolver.org || (resolver.asn ? `AS${resolver.asn}` : resolver.ip), countries: [] });
+    if (!group) groups.push(group = { key, asn: resolver.asn, org: resolver.org || (resolver.asn ? `AS${resolver.asn}` : resolver.ip), countries: [], ips: [] });
+    group.ips.push(resolver.ip);
     if (resolver.country && !group.countries.includes(resolver.country)) group.countries.push(resolver.country);
   }
   const name = g => (g.countries.length ? `${g.org} (${g.countries.join(', ')})` : g.org);
-  const same = groups.filter(g => yourAsn != null && g.asn === yourAsn);
+  const same = groups.filter(g => (g.asn != null && ownAsns.has(g.asn)) || g.ips.some(ip => ownIps.some(o => sameAddress(ip, o))));
   const pub = groups.filter(g => !same.includes(g) && PUBLIC_RESOLVERS[g.asn]);
   const other = groups.filter(g => !same.includes(g) && !pub.includes(g));
-  const base = { yours: result.ip?.org || null, same: same.map(name), public: pub.map(name), other: other.map(name) };
+  // yours: every network of the visitor's own that looked up names, or the network bash.ws saw.
+  const base = { yours: (same.length ? same.map(g => g.org).join(', ') : result.ip?.org) || null, same: same.map(name), public: pub.map(name), other: other.map(name) };
   if (other.length) return { kind: vpn ? 'leak' : 'other', ...base };
   if (pub.length) return { kind: 'public', ...base };
   return { kind: 'same', ...base };

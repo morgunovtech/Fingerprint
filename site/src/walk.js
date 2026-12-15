@@ -404,7 +404,13 @@ function renderThirdParty(container, basic, t) {
     // DNS
     if (!run.dns) section.appendChild(pending(tests.dns, 'dns'));
     else {
-      const verdict = dnsVerdict(run.dns, { vpn });
+      // With a VPN seen at step 3, only the addresses sites saw through it count as "yours": an
+      // IPv6 address past the tunnel is the provider's, and its resolvers would be the leak.
+      const own = {
+        ips: [state.serverData?.ip, ...(vpn ? [] : [run.ipv6?.v4, run.ipv6?.v6])].filter(Boolean),
+        asns: [state.scan?.geolocation?.asn].filter(Boolean)
+      };
+      const verdict = dnsVerdict(run.dns, { vpn, own });
       const resolvers = run.dns.status === 'done' ? run.dns.resolvers.map(r => `${r.ip} — ${r.org || '?'}${r.country ? `, ${r.country}` : ''}`).join('; ') : null;
       section.appendChild(resultGroup({ key: 'dns', ...tests.dns }, verdict, [
         [tests.dns.yourIp, run.dns.ip ? `${run.dns.ip.ip} — ${run.dns.ip.org || '?'}` : null, { code: true }],
