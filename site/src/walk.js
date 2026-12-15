@@ -95,7 +95,10 @@ function markBlock(t) {
   const box = el('div', 'data-group');
   box.id = 'supercookie';
   box.appendChild(el('h3', null, m.title));
-  if (kept.length) {
+  // A place the page could not read is never reported as cleared: after the button, the rows and
+  // the verdict also show when nothing readable keeps the mark but some place could not be read.
+  const unknown = marks ? MARK_STORES.filter(key => marks[key]?.state !== 'gone' && marks[key]?.state !== 'kept') : [];
+  if (kept.length || (state.markLeft && unknown.length)) {
     for (const key of MARK_STORES) {
       const place = marks[key] || { state: 'unavailable' };
       if (place.state === 'unavailable') box.appendChild(mkRow(m.stores[key], m.unavailable));
@@ -107,7 +110,8 @@ function markBlock(t) {
       cookie: marks.cookie?.state || 'unavailable',
       kept: kept.map(key => m.stores[key]),
       cacheKept: kept.includes('httpCache'),
-      total: available.length
+      total: available.length,
+      unknown: unknown.map(key => m.stores[key])
     })));
   } else {
     box.appendChild(el('p', 'group-note', state.markLeft && marks ? m.allGone : m.intro));

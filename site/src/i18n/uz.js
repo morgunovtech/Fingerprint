@@ -173,11 +173,14 @@ export default {
         keptVisit: 'Tashrifni eslaydi',
         gone: 'Unutdi',
         unavailable: 'Mavjud emas',
-        verdict: ({ cookie, kept, cacheKept, total }) => {
-          if (cookie === 'kept' && kept.length === total) return 'Belgi hamma joyda turibdi: siz hali hech narsani tozalamadingiz. Ushbu saytning cookie fayllarini odatdagidek tozalang va sahifani yangilang.';
-          if (cookie === 'gone' && cacheKept && kept.length === 1) return 'Cookie-fayllar va sayt xotirasi tozalangan boʻlsa-da, brauzer keshi bu yerga kirganingizni hali ham eslab turadi. Treker oʻz raqamini keshda — faylning ETag koʻrsatkichida saqlaydi va undan cookie-faylni qaytaradi. Sayt sizni unutishi uchun cookie-fayllar bilan birga uning keshdagi fayllarini ham tozalab turing.';
-          if (cookie === 'gone') return `Cookie fayllari endi yoʻq, lekin belgi hali ham quyidagi joylarda saqlanib turibdi: ${kept.join(', ')}. Treker u yerdan sonni oʻqib olib, cookie faylini sezdirmasdan joyiga qaytargan boʻlardi — superkuki degani aynan shu.${cacheKept ? ' Sayt sizni unutishi uchun, cookie fayllari bilan birga uning keshdagi fayllarini ham tozalang.' : ''}`;
-          return `Belgi hali ham ${total} ta joydan ${kept.length} tasida saqlanib turibdi: ${kept.join(', ')}.`;
+        // unknown: sahifa oʻqiy olmagan joylar; ular haqida «unutdi» demaydi.
+        verdict: ({ cookie, kept, cacheKept, total, unknown = [] }) => {
+          const tail = unknown.length ? ` Sahifa tekshira olmaydi: ${unknown.join(', ')} — belgi u yerda qolib ketishi mumkin.` : '';
+          if (!kept.length) return `Sahifa tekshirishi mumkin boʻlgan hech bir joyda belgi saqlanmaydi.${tail}`;
+          if (cookie === 'kept' && kept.length === total) return `Belgi hamma joyda turibdi: siz hali hech narsani tozalamadingiz. Ushbu saytning cookie fayllarini odatdagidek tozalang va sahifani yangilang.${tail}`;
+          if (cookie === 'gone' && cacheKept && kept.length === 1) return `${unknown.length ? 'Sahifa tekshirishi mumkin boʻlgan cookie-fayllar va xotira omborlari tozalandi, biroq brauzer keshi bu yerda boʻlganingizni hali ham eslab turibdi.' : 'Cookie-fayllar va sayt xotirasi tozalangan boʻlsa-da, brauzer keshi bu yerga kirganingizni hali ham eslab turadi.'} Treker oʻz raqamini keshda — faylning ETag koʻrsatkichida saqlaydi va undan cookie-faylni qaytaradi. Sayt sizni unutishi uchun cookie-fayllar bilan birga uning keshdagi fayllarini ham tozalab turing.${tail}`;
+          if (cookie === 'gone') return `Cookie fayllari endi yoʻq, lekin belgi hali ham quyidagi joylarda saqlanib turibdi: ${kept.join(', ')}. Treker u yerdan sonni oʻqib olib, cookie faylini sezdirmasdan joyiga qaytargan boʻlardi — superkuki degani aynan shu.${cacheKept ? ' Sayt sizni unutishi uchun, cookie fayllari bilan birga uning keshdagi fayllarini ham tozalang.' : ''}${tail}`;
+          return `Belgi hali ham ${total} ta joydan ${kept.length} tasida saqlanib turibdi: ${kept.join(', ')}.${tail}`;
         },
         allGone: 'Ushbu brauzerning hech bir joyida bu sahifaning belgisi saqlanmayapti. Agar siz uni qoldirib, keyin sayt maʼlumotlarini tozalagan boʻlsangiz, barchasi unutildi: bunday tozalashda superkukining yashirinishiga joy qolmaydi.',
         note: 'Belgi — bu tasodifiy son va u qoldirilgan vaqtdir. U brauzerda bir sutka saqlanadi va hech qayerga yuborilmaydi: cookie, har qanday cookie kabi, ushbu sayt serveriga ketadi, biroq server uni oʻqimaydi va saqlamaydi, brauzer keshida esa faqatgina boʻsh fayl — tashrif fakti qoladi. «Belgini oʻchirish» tugmasi uni keshdan tashqari hamma joydan oʻchirib tashlaydi: hech bir veb-sahifa keshni tozalay olmaydi, bu sahifa esa bir sutkadan keyin oʻsha nusxani oʻqishni toʻxtatadi.',

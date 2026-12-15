@@ -1320,6 +1320,7 @@ const waitFor = async (cond, label) => {
   assert.ok(state.markLeft, 'the address carries #supercookie');
   assert.ok(new RegExp(`Помнит ${cookieStore.get('fp_mark')}`).test(stepText(6)) && /Помнит визит/.test(stepText(6)) && /Недоступно/.test(stepText(6)), stepText(6));
   assert.ok(/Метка на месте везде/.test(stepText(6)), 'nothing cleared yet');
+  assert.ok(/Страница не может проверить: IndexedDB, Cache Storage — метка может оставаться там/.test(stepText(6)), 'an unreadable place is named, never called cleared');
   cookieStore.delete('fp_mark');
   state.marks = await readMarks();
   await app.render('ru');
@@ -1331,10 +1332,19 @@ const waitFor = async (cond, label) => {
   assert.ok(!localStore.has('fp_mark') && !cookieStore.has('fp_mark'), 'the mark is removed');
   // No page can empty the HTTP cache: the page says the cache still remembers the visit.
   assert.deepEqual(Object.values(state.marks).map(m => m.state), ['gone', 'gone', 'unavailable', 'unavailable', 'kept']);
-  assert.ok(/кэш браузера всё ещё помнит, что вы здесь были/.test(stepText(6)), stepText(6));
+  assert.ok(/Cookie и хранилища, которые страница может проверить, очищены, но кэш браузера всё ещё помнит, что вы здесь были/.test(stepText(6)), stepText(6));
   assert.ok(stepEl(6).querySelector('[data-action="leave-mark"]'), 'only the cache keeps it: nothing left to remove, the test can start again');
   markFileCached = false;
   state.marks = await readMarks();
+  await app.render('ru');
+  await settle();
+  // Two places could not be read, so the page does not say "everything was forgotten": it shows
+  // the rows and says which places it cannot check.
+  assert.ok(!/забыто всё/.test(stepText(6)), 'unreadable places are not reported as cleared');
+  assert.ok(/Ни одно место, которое страница может проверить, не хранит метку\. Страница не может проверить: IndexedDB, Cache Storage/.test(stepText(6)), stepText(6));
+  assert.equal([...stepEl(6).querySelectorAll('.data-row')].filter(row => /Недоступно/.test(row.textContent)).length, 2);
+  // With every place read and none keeping the mark, everything was forgotten.
+  state.marks = Object.fromEntries(Object.keys(state.marks).map(key => [key, { state: 'gone' }]));
   await app.render('ru');
   await settle();
   assert.ok(/забыто всё/.test(stepText(6)), 'a mark left from this tab and found nowhere: everything was forgotten');
@@ -1663,12 +1673,28 @@ const waitFor = async (cond, label) => {
     await removeMark(bare);
     assert.deepEqual(Object.values(await readMarks(bare)).map(m => m.state), ['unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
 
-    // The verdict in every language, for every case the page shows.
+    // A place that is there but cannot be read is "unavailable", never "gone": the page cannot say
+    // that it forgot. A database that was never made is still "gone".
+    const broken = {
+      ...bare,
+      doc: { get cookie() { throw new Error('SecurityError'); } },
+      cookieEnabled: true,
+      local: { getItem() { throw new Error('SecurityError'); } },
+      idb: { open() { const req = {}; later(() => { req.error = new Error('UnknownError'); req.onerror(); }); return req; } },
+      caches: { has: async () => { throw new Error('SecurityError'); }, open: async () => { throw new Error('SecurityError'); } }
+    };
+    assert.deepEqual(Object.values(await readMarks(broken)).map(m => m.state), ['unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
+    assert.equal((await readMarks(fakeBrowser().env())).indexedDB.state, 'gone', 'no database yet: gone, not unavailable');
+
+    // The verdict in every language, for every case the page shows; a place it could not read is
+    // named, never counted as cleared.
     for (const lang of ['ru', 'en', 'uz']) {
       const m = I18N[lang].steps.s6.mark;
-      for (const args of [{ cookie: 'kept', kept: ['a', 'b'], cacheKept: false, total: 2 }, { cookie: 'gone', kept: ['a'], cacheKept: true, total: 5 }, { cookie: 'unavailable', kept: ['a'], cacheKept: false, total: 4 }]) {
+      for (const args of [{ cookie: 'kept', kept: ['a', 'b'], cacheKept: false, total: 2 }, { cookie: 'gone', kept: ['a'], cacheKept: true, total: 5 }, { cookie: 'unavailable', kept: ['a'], cacheKept: false, total: 4 }, { cookie: 'gone', kept: [], cacheKept: false, total: 3, unknown: ['IDB-X', 'CS-Y'] }, { cookie: 'gone', kept: ['a'], cacheKept: true, total: 4, unknown: ['IDB-X'] }]) {
         assert.ok(m.verdict(args).length > 20 && !/undefined/.test(m.verdict(args)), `${lang}: ${JSON.stringify(args)}`);
+        if (args.unknown) assert.ok(m.verdict(args).includes(args.unknown.join(', ')), `${lang}: the unreadable places are named`);
       }
+      assert.notEqual(m.verdict({ cookie: 'gone', kept: ['c'], cacheKept: true, total: 5 }), m.verdict({ cookie: 'gone', kept: ['c'], cacheKept: true, total: 4, unknown: ['x'] }).replace(/ [^.]*x[^.]*\.$/, ''), `${lang}: with an unreadable place the cache-only verdict does not say the storage is cleared`);
       assert.match(m.kept('0123abcd'), /0123abcd/);
     }
     // The cache file is cached for a day and kept out of search.

@@ -174,11 +174,14 @@ export default {
         keptVisit: 'Remembers the visit',
         gone: 'Forgot',
         unavailable: 'Not available',
-        verdict: ({ cookie, kept, cacheKept, total }) => {
-          if (cookie === 'kept' && kept.length === total) return 'Every place keeps the mark: nothing has been cleared yet. Clear this site’s cookies the way you usually do and reload the page.';
-          if (cookie === 'gone' && cacheKept && kept.length === 1) return 'Cookies and the site’s storage are cleared, but the browser cache still remembers that you were here. A tracker keeps its number in the cache too, in a file’s ETag, and puts the cookie back from it. To make a site forget you, clear its cached files along with the cookies.';
-          if (cookie === 'gone') return `The cookie is gone, but the mark is still kept by: ${kept.join(', ')}. A tracker would read the number there and quietly put the cookie back: that is a supercookie.${cacheKept ? ' To make a site forget you, clear its cached files along with the cookies.' : ''}`;
-          return `${kept.length} of ${total} places still keep the mark: ${kept.join(', ')}.`;
+        // unknown: the places the page could not read; it never says they forgot.
+        verdict: ({ cookie, kept, cacheKept, total, unknown = [] }) => {
+          const tail = unknown.length ? ` This page cannot check ${unknown.join(', ')}: the mark may still be there.` : '';
+          if (!kept.length) return `No place this page can check keeps the mark.${tail}`;
+          if (cookie === 'kept' && kept.length === total) return `Every place keeps the mark: nothing has been cleared yet. Clear this site’s cookies the way you usually do and reload the page.${tail}`;
+          if (cookie === 'gone' && cacheKept && kept.length === 1) return `${unknown.length ? 'The cookie and the storage this page can check are cleared' : 'Cookies and the site’s storage are cleared'}, but the browser cache still remembers that you were here. A tracker keeps its number in the cache too, in a file’s ETag, and puts the cookie back from it. To make a site forget you, clear its cached files along with the cookies.${tail}`;
+          if (cookie === 'gone') return `The cookie is gone, but the mark is still kept by: ${kept.join(', ')}. A tracker would read the number there and quietly put the cookie back: that is a supercookie.${cacheKept ? ' To make a site forget you, clear its cached files along with the cookies.' : ''}${tail}`;
+          return `${kept.length} of ${total} places still keep the mark: ${kept.join(', ')}.${tail}`;
         },
         allGone: 'No place in this browser keeps a mark of this page. If you left one and then cleared the site’s data, everything was forgotten: that way of clearing leaves a supercookie nowhere to hide.',
         note: 'The mark is a random number and the time it was left. It lives in your browser for a day and is sent nowhere: the cookie goes, as every cookie does, to this site’s server, which neither reads nor keeps it, and the browser cache holds only an empty file, the fact of a visit. “Remove the mark” erases it everywhere but the cache: no web page can empty the cache, and this page stops reading that copy after a day.',

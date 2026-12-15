@@ -92,16 +92,17 @@ const localStore = {
 };
 
 // Opens the mark's database; without create, a database that does not exist yet is not made: the
-// upgrade that would make it is aborted and the open fails.
+// upgrade that would make it is aborted, and the open gives null. Any other failure is thrown.
 function idbOpen(idb, create) {
   return new Promise((resolve, reject) => {
     const req = idb.open(MARK_NAME, 1);
+    let missing = false;
     req.onupgradeneeded = () => {
       if (create) req.result.createObjectStore('mark');
-      else req.transaction.abort();
+      else { missing = true; req.transaction.abort(); }
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error('open failed'));
+    req.onerror = () => (missing ? resolve(null) : reject(req.error || new Error('open failed')));
     req.onblocked = () => reject(new Error('blocked'));
   });
 }
@@ -116,12 +117,12 @@ function idbDelete(idb) {
 const indexedDb = {
   available: e => Boolean(e.idb && typeof e.idb.open === 'function'),
   async read(e) {
-    let db;
-    try { db = await idbOpen(e.idb, false); } catch (_) { return null; }
-    const value = await new Promise(resolve => {
+    const db = await idbOpen(e.idb, false);
+    if (!db) return null;
+    const value = await new Promise((resolve, reject) => {
       const req = db.transaction('mark', 'readonly').objectStore('mark').get('mark');
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onerror = () => reject(req.error || new Error('read failed'));
     }).finally(() => db.close());
     const mark = freshMark(value, e.now);
     if (!mark) await idbDelete(e.idb);
@@ -166,6 +167,7 @@ function cachedFileRequest(e) {
 
 const httpCache = {
   available: e => Boolean(e.fetch && e.Request && e.origin && cachedFileRequest(e)),
+  // A miss rejects the fetch just as a failure would, so both mean the file is not there.
   async read(e) {
     const res = await e.fetch(fileUrl(e), { cache: 'only-if-cached', mode: 'same-origin', credentials: 'omit' }).catch(() => null);
     if (!res || !res.ok) return null;
@@ -186,14 +188,17 @@ const PLACES = { cookie, localStorage: localStore, indexedDB: indexedDb, cacheSt
 /* ---- The test ---- */
 
 // {store: {state: 'kept', id} | {state: 'gone'} | {state: 'unavailable'}} for every place; id is
-// null for the HTTP cache, which keeps only the fact of a visit.
+// null for the HTTP cache, which keeps only the fact of a visit. A place that cannot be read is
+// "unavailable", not "gone": the page cannot say that it forgot.
 export async function readMarks(e = browserEnv()) {
   const out = {};
   for (const key of MARK_STORES) {
     const place = PLACES[key];
     if (!safe(() => place.available(e))) { out[key] = { state: 'unavailable' }; continue; }
-    const mark = await place.read(e).catch(() => null);
-    out[key] = mark ? { state: 'kept', id: mark.id } : { state: 'gone' };
+    out[key] = await place.read(e).then(
+      mark => (mark ? { state: 'kept', id: mark.id } : { state: 'gone' }),
+      () => ({ state: 'unavailable' })
+    );
   }
   return out;
 }
