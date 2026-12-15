@@ -1,15 +1,15 @@
 // The walk: six steps from opening the device to a loaded site, each on the visitor's real data,
 // then the sum of who learned what and the raw data for the curious.
 
-import { getEl, mkRow } from './dom.js?v=4.6.0';
-import { state, snapshot } from './state.js?v=4.6.0';
-import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=4.6.0';
-import { resolveCountryCode, getStatPercent } from './network.js?v=4.6.0';
-import { blockerDetected, trackerRows } from './trackers.js?v=4.6.0';
-import { LOCAL_TZ } from './signals.js?v=4.6.0';
-import { resolveShareUrl } from './share.js?v=4.6.0';
-import { MARK_STORES, keptStores } from './supercookie.js?v=4.6.0';
-import { SERVICES, dnsVerdict, ipv6Verdict, stunVerdict } from './thirdparty.js?v=4.6.0';
+import { getEl, mkRow } from './dom.js?v=4.7.0';
+import { state, snapshot } from './state.js?v=4.7.0';
+import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=4.7.0';
+import { resolveCountryCode, getStatPercent } from './network.js?v=4.7.0';
+import { blockerDetected, trackerRows } from './trackers.js?v=4.7.0';
+import { LOCAL_TZ } from './signals.js?v=4.7.0';
+import { resolveShareUrl } from './share.js?v=4.7.0';
+import { MARK_STORES, keptStores } from './supercookie.js?v=4.7.0';
+import { SERVICES, dnsVerdict, ipv6Verdict, stunVerdict } from './thirdparty.js?v=4.7.0';
 
 const browserGroup = detectBrowserGroup();
 // Which <details> the visitor opened, so a re-render keeps them open.

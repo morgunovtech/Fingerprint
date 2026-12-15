@@ -728,13 +728,14 @@ const waitFor = async (cond, label) => {
       assert.equal(metaContent(pageHead, 'property', 'og:locale'), L.locale);
       // The alternates are the other two languages.
       assert.deepEqual([...pageHead.matchAll(/<meta property="og:locale:alternate" content="([^"]+)" \/>/g)].map(m => m[1]).sort((a, b) => a.localeCompare(b)), ['en_US', 'ru_RU', 'uz_UZ'].filter(locale => locale !== L.locale));
-      // The card is drawn in Russian and in English: /uz/ shows the English one, named in English.
+      // Every language has its own card (/uz/ since 4.7.0), named in the language of its words.
       ['og:image', 'twitter:image'].forEach(key => {
         const url = metaContent(pageHead, key.startsWith('og:') ? 'property' : 'name', key);
-        assert.match(url, /-en\.png$/);
+        assert.equal(url, `https://fprint.morgunov.tech/share-card-${lang}.png`);
         assertPreviewPng(url);
       });
-      assert.equal(metaContent(pageHead, 'property', 'og:image:alt'), LOCALES.en.imageAlt);
+      assert.equal(metaContent(pageHead, 'property', 'og:image:alt'), L.imageAlt);
+      if (lang === 'uz') assert.doesNotMatch(L.imageAlt, /who learns/, 'the Uzbek card is named in Uzbek');
       // No Cyrillic in the <title> or in any <meta> tag.
       const headTags = pageHead.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '').match(/<title\b[^>]*>[^<]*<\/title>|<meta [^>]*>/g);
       assert.ok(headTags.some(tag => tag.startsWith('<title')), '<title> is among the checked tags');
@@ -1198,9 +1199,10 @@ const waitFor = async (cond, label) => {
   const { state, snapshot } = await import(moduleUrl('./site/src/state.js'));
   const { readMarks, leaveMark, removeMark, freshMark, MARK_LIFETIME } = await import(moduleUrl('./site/src/supercookie.js'));
   const { I18N } = await import(moduleUrl('./site/src/i18n/index.js'));
-  // The machine-translation note: hidden in the Russian markup, in the family's words in Uzbek.
+  // The machine-translation note: hidden in the Russian markup; in Uzbek, Tilmoch's own words since
+  // 4.7.0, when every Uzbek string of the page went through Tilmoch: «Tilmoch yordamida», with its help.
   assert.ok(html.includes(`<p class="machine-note" id="machine-note" hidden>${I18N.ru.machineNote}</p>`), 'the note is in site/index.html, hidden');
-  assert.equal(I18N.uz.machineNote, 'Sahifani rus tilidan Tilmoch mashina tarjimoni o‘girdi, shu bois noaniqliklar bo‘lishi mumkin.', 'the family\'s words for the note');
+  assert.match(I18N.uz.machineNote, /Tilmoch yordamida/, 'the note says the page was translated with the help of Tilmoch');
   // One Uzbek apostrophe across the family (about-me-page, kit/v1/tilmoch.mjs, apostrophes()): o‘ g‘
   // with U+2018, every other glottal stop with U+2019 — never ʻ U+02BB or ʼ U+02BC, which IBM Plex
   // draws wide, so a page with both reads as two hands. Every file of the page, the built ones too.
@@ -1455,7 +1457,7 @@ const waitFor = async (cond, label) => {
     assert.ok(/Site names are looked up by a public DNS service: Google LLC \(US\)/.test(tpText()) && /Looks like a leak/.test(tpText()), tpText());
     await app.render('uz');
     await settle();
-    assert.ok(/Sayt manzillarini ommaviy DNS-xizmat qidirmoqda: Google LLC \(US\)/.test(tpText()), tpText());
+    assert.ok(/Sayt manzillarini ommaviy DNS-servis qidirmoqda: Google LLC \(US\)/.test(tpText()), tpText());
     await app.render('ru');
     await settle();
 
@@ -1549,7 +1551,7 @@ const waitFor = async (cond, label) => {
   assert.deepEqual(themeOptions.map(b => b.textContent), ['Yorug‘', 'Qorong‘i', 'Avto', 'Yuqori kontrast']);
   assert.equal(elements.get('machine-note').hidden, false, 'uz: the machine-translation note is shown');
   assert.equal(elements.get('machine-note').textContent, I18N.uz.machineNote);
-  assert.equal(titles()[0], 'Siz noutbukni ochdingiz');
+  assert.equal(titles()[0], 'Noutbukni ochdingiz');
 
   // For the page's own modules the address names the language and nothing else does: not a
   // stored choice (the key the page kept until 4.2.0 and the one 4.3.0 wrote are both ignored

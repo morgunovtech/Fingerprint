@@ -2,6 +2,22 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.7.0 — 2026-12-15
+
+The Uzbek page is Tilmoch's from end to end, says so in its own words, and has a link-preview card in Uzbek.
+
+- **Every Uzbek word went through Tilmoch once.** The note «Tilmoch translated this page» of 4.5.2 was not literally true: the Uzbek had been written earlier by other means. Now every Russian string of the page went through Tilmoch (the `sayqalchi` model) once — all of `site/src/i18n/ru.js`, the intro of `site/index.html`, the 404 line and the share card — and `site/src/i18n/uz.js` is its answer: 297 strings, 18,775 Russian characters. A string with numbers or names (about twenty are functions) went as one sentence with its holes as placeholders, and the code around it stayed as it was; the Uzbek intro, which the page keeps as `introRichHtml`, went element by element. This is a one-time pass, not a pipeline: the dictionaries stay JavaScript, and a new or changed Russian string goes through Tilmoch the same way. The family's apostrophe rule (`apostrophes()` of the kit's `tilmoch.mjs`) holds for every string.
+- **Where Tilmoch's words were changed by hand:**
+  - the family chrome — the skip link, the language and theme menus, the theme names — keeps the words s.morgunov.tech uses (Tilmoch: «Asosiy tarkibga o‘tish», «To‘q»);
+  - «bosqich» → «qadam» where it names one of the page's six steps (Tilmoch used both; the step label says «qadam»), seven places;
+  - straight quotes and `&#34;` → «…», three strings;
+  - the `<title>` and the card's tagline are cut to «sayt ochilayotganda kim nimalarni bilib oladi» to fit 70 characters (Tilmoch's full sentence was 84);
+  - the number of fonts has one Uzbek form instead of the Russian plural code (Tilmoch translated «{n} шрифтов»).
+- **The note says «Tilmoch yordamida».** Under the intro on `/uz/`: «Sahifa rus tilidan Tilmoch yordamida avtomatik ravishda tarjima qilingan, shuning uchun noaniqliklar bo‘lishi mumkin.» — Tilmoch's own translation of the new Russian line «Страница машинно переведена с русского с помощью Tilmoch, поэтому возможны неточности.» (English: "This page was machine-translated from Russian with the help of Tilmoch, so it may contain inaccuracies."). Still shown on `/uz/` only.
+- **An Uzbek share card.** `/uz/` showed the English card with an English `og:image:alt`; it now has `share-card-uz.png` — the Russian card's layout, faces and colours with Tilmoch's words — and an Uzbek alt, in `og:image`, `twitter:image` and `og:image:alt` (`scripts/locales.mjs`). The family template has no Uzbek card yet, so this one was rendered outside it (README, «Link previews»).
+- `selftest.js` expects a card per language, the note's «Tilmoch yordamida» and the new Uzbek words where it reads them.
+- Version 4.7.0 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.7.0`). The Worker's code is unchanged; `/api/health` keeps saying 4.6.0 until the owner deploys it.
+
 ## 4.6.0 — 2026-12-15
 
 Tests with third-party services, after step 6: the three classic leaks past a VPN — DNS, IPv6 and WebRTC — on the visitor's explicit consent. Issue #83, the owner's decision of 2026-12-15: a part that sends nothing, as before, and a separate part where the visitor says "yes" and the page runs tests by other services.

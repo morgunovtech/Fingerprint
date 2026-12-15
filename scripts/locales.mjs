@@ -20,9 +20,10 @@ import uz from '../site/src/i18n/uz.js';
 
 const SITE = 'https://fprint.morgunov.tech';
 
-// The link-preview card is drawn in Russian and in English only: /uz/ shows the English one, and
-// names it in English, the language of the words on the picture.
+// The link-preview card of each language, named in the language of the words on the picture.
+// /uz/ has its own since 4.7.0; its alt is Tilmoch's, like every Uzbek word of the page.
 const CARD_EN = { image: 'share-card-en.png', imageAlt: 'Fingerprint by morgunov.tech — who learns what about you while you open a website' };
+const CARD_UZ = { image: 'share-card-uz.png', imageAlt: 'Fingerprint by morgunov.tech — saytni ochishingiz bilan kim siz haqingizda nimalarni bilib oladi' };
 
 const text = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const attr = value => text(value).replace(/"/g, '&quot;');
@@ -56,15 +57,15 @@ export function bodyRules(s, lang) {
   ];
 }
 
-const page = (s, lang, locale) => ({
+const page = (s, lang, locale, card) => ({
   site: SITE,
   locale,
   title: s.meta.title,
   description: s.meta.description,
-  ...CARD_EN,
+  ...card,
   changeLanguage: s.chrome.changeLanguage,
   rules: bodyRules(s, lang)
 });
 
 // One entry per language; the key is the language and the folder of its page.
-export const pages = { en: page(en, 'en', 'en_US'), uz: page(uz, 'uz', 'uz_UZ') };
+export const pages = { en: page(en, 'en', 'en_US', CARD_EN), uz: page(uz, 'uz', 'uz_UZ', CARD_UZ) };
