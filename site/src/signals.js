@@ -1,7 +1,7 @@
 // Collects what the browser reveals without asking (the "basic" signals) and hashes the
 // combination. Everything here stays in memory; nothing is sent anywhere.
 
-import { state, snapshot } from './state.js?v=4.7.0';
+import { state, snapshot } from './state.js?v=4.7.1';
 
 const TEXT_ENCODER = new TextEncoder();
 
@@ -15,6 +15,19 @@ export const IS_ANDROID = /Android/i.test(navigator.userAgent || '');
 export async function sha256(str) {
   const buf = await crypto.subtle.digest('SHA-256', TEXT_ENCODER.encode(str));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// A browser call at start-up that never answers must not hold the page: the walk is drawn only once
+// every signal is in, so one silent call left it empty for good. Browsers and extensions that fight
+// fingerprinting may leave such a call (audio rendering, a permission or device query) unanswered.
+// Each one gets this long and then counts as unavailable, the same as a call that threw.
+export const SIGNAL_TIMEOUT_MS = 1500;
+export function within(promise, fallback, ms = SIGNAL_TIMEOUT_MS) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise).catch(() => fallback),
+    new Promise(resolve => { timer = setTimeout(() => resolve(fallback), ms); })
+  ]).finally(() => clearTimeout(timer));
 }
 
 // A short deterministic hash of a string or byte sample, as 8 hex digits.
@@ -208,7 +221,7 @@ async function getPermissions() {
   const out = {};
   if (!navigator.permissions) return out;
   await Promise.all(PERMISSION_NAMES.map(async n => {
-    try { out[n] = (await navigator.permissions.query({ name: n })).state; } catch (_) { out[n] = 'error'; }
+    try { out[n] = (await within(navigator.permissions.query({ name: n }), null))?.state ?? 'error'; } catch (_) { out[n] = 'error'; }
   }));
   return out;
 }
@@ -273,7 +286,12 @@ async function getStableSignals() {
     memoryLimitGb: memoryInfo.heapLimit ?? null
   };
   const [cv, perms, media, bat, uaHints, audio] = await Promise.all([
-    canvasHash(), getPermissions(), getMediaDevices(), getBattery(), getUaHints(uaData), getAudioFingerprint()
+    within(canvasHash(), ''),
+    within(getPermissions(), {}),
+    within(getMediaDevices(), []),
+    within(getBattery(), { unavailable: true }),
+    within(getUaHints(uaData), null),
+    within(getAudioFingerprint(), { supported: false, hash: null, full: '' })
   ]);
   const webgl = getWebGLFingerprint();
   stableSignals = {
