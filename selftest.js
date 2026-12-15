@@ -451,10 +451,18 @@ class OfflineAudioContextStub {
 
 // A peer connection that reports one host candidate with a real local address: a leak.
 let webrtcCandidate = 'candidate:0 1 udp 2113937151 10.0.0.2 5000 typ host';
+// With a STUN server (the third-party test only) it also reports the address the server saw; null
+// is a STUN server that does not answer. Every configuration is kept, to prove none had a STUN
+// server before the visitor's consent.
+let stunCandidate = 'candidate:1 1 udp 1677729535 203.0.113.9 54400 typ srflx raddr 0.0.0.0 rport 0';
+const rtcConfigs = [];
 class RTCPeerConnectionStub {
-  constructor() {
+  constructor(config = {}) {
+    rtcConfigs.push(config);
+    const stun = Boolean(config.iceServers?.length);
     setTimeout(() => {
       if (webrtcCandidate) this.onicecandidate?.({ candidate: { candidate: webrtcCandidate } });
+      if (stun && stunCandidate) this.onicecandidate?.({ candidate: { candidate: stunCandidate } });
       this.onicecandidate?.({ candidate: null });
     }, 5);
   }
@@ -483,9 +491,38 @@ function makeBinaryResponse(size) {
 }
 
 let markFileCached = false;
+// The third-party services of the block after step 6: bash.ws (DNS leak), ipify (IPv6, IPv4).
+// thirdPartyDown makes all of them unreachable; ipv6Answer null is a network without IPv6.
+let thirdPartyDown = false;
+let ipv6Answer = '2001:db8:1:2::5';
+const BASH_ID = 'abc123def4567890';
+let bashLookups = 0;
+let bashAnswer = [
+  { ip: '198.51.100.2', country: 'uz', country_name: 'Uzbekistan', asn: 'AS8193 Uzbektelekom', org: 'Uzbektelekom', type: 'ip' },
+  { ip: '198.51.100.53', country: 'uz', country_name: 'Uzbekistan', asn: 'AS8193 Uzbektelekom', org: 'Uzbektelekom', type: 'dns' },
+  { ip: '172.253.0.1', country: 'us', country_name: 'United States', asn: 'AS15169 Google LLC', org: 'Google LLC', type: 'dns' },
+  { ip: 'DNS is not leaked.', country: '', country_name: '', asn: '', org: '', type: 'conclusion' }
+];
 async function fetchStub(url, options = {}) {
   const target = String(url);
   fetchLog.push({ url: target, options });
+  if (/^https:\/\/([^/]+\.)?bash\.ws[/?]/.test(target) || /^https:\/\/api6?\.ipify\.org[/?]/.test(target)) {
+    if (thirdPartyDown) throw new TypeError('Failed to fetch');
+    assert.equal(options.credentials, 'omit', `${target}: no cookies`);
+    assert.equal(options.referrerPolicy, 'no-referrer', `${target}: no Referer`);
+    if (target === 'https://bash.ws/id') return { ok: true, status: 200, headers: makeHeaders({}), text: async () => `${BASH_ID}\n` };
+    if (new RegExp(`^https://([1-9]|10)\\.${BASH_ID}\\.bash\\.ws/$`).test(target)) {
+      assert.equal(options.mode, 'no-cors');
+      bashLookups += 1;
+      throw new TypeError('Failed to fetch');
+    }
+    if (target === `https://bash.ws/dnsleak/test/${BASH_ID}?json`) return makeJsonResponse(bashAnswer);
+    if (target === 'https://api6.ipify.org?format=json') {
+      if (!ipv6Answer) throw new TypeError('Failed to fetch');
+      return makeJsonResponse({ ip: ipv6Answer });
+    }
+    if (target === 'https://api.ipify.org?format=json') return makeJsonResponse({ ip: '198.51.100.2' });
+  }
   if (target.endsWith('/api/whoami')) {
     if (!workerWhoami) throw new Error('Worker unreachable');
     return makeJsonResponse(workerWhoami);
@@ -1298,7 +1335,8 @@ const waitFor = async (cond, label) => {
   const stepEl = n => walkEl.children.find(c => c.id === `step-${n}`);
   const stepText = n => textOf(stepEl(n)).replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/\s+/g, ' ');
   const titles = () => [1, 2, 3, 4, 5, 6].map(n => stepEl(n).querySelector('.step-title').textContent);
-  assert.equal(walkEl.children.filter(c => c.hasClass('step')).length, 7, 'six steps and the sum');
+  assert.equal(walkEl.children.filter(c => c.hasClass('step')).length, 8, 'six steps, the third-party tests and the sum');
+  assert.deepEqual(walkEl.children.map(c => c.id), ['step-1', 'step-2', 'step-3', 'step-4', 'step-5', 'step-6', 'third-party', 'summary'], 'the third-party tests come after step 6');
   assert.deepEqual(titles(), ['Вы открыли ноутбук', 'Запустилась операционная система', 'Вы подключились к Wi-Fi', 'Вы открыли Safari', 'Вы ввели адрес сайта', 'Сайт открылся']);
   assert.ok(/MacBook/.test(stepText(1)) && /1512×982/.test(stepText(1)) && /Apple GPU/.test(stepText(1)), stepText(1));
   assert.ok(/macOS 17/.test(stepText(2)) && /Apple/.test(stepText(2)), stepText(2));
@@ -1368,6 +1406,62 @@ const waitFor = async (cond, label) => {
   await settle();
   assert.ok(/забыто всё/.test(stepText(6)), 'a mark left from this tab and found nowhere: everything was forgotten');
   state.markLeft = false;
+
+  // The tests with third-party services: nothing reaches bash.ws, ipify or a STUN server before
+  // the button — the start-up, the probes, the network check and the mark have all run by now —
+  // and the block names every service, what it sees and its policy before the button.
+  {
+    const thirdPartyUrl = /^https:\/\/([^/]+\.)?(bash\.ws|api6\.ipify\.org|api\.ipify\.org)([/?]|$)/;
+    assert.ok(!fetchLog.some(entry => thirdPartyUrl.test(entry.url)), 'nothing goes to the third-party services before the button');
+    assert.ok(!rtcConfigs.some(config => config.iceServers?.length), 'no STUN server before the button');
+    assert.ok(rtcConfigs.length > 0, 'the start-up WebRTC probe ran, without a STUN server');
+    const tpEl = () => walkEl.children.find(c => c.id === 'third-party');
+    const tpText = () => textOf(tpEl()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.ok(/Проверки со сторонними сервисами/.test(tpText()), tpText());
+    for (const name of ['bash.ws', 'ipify', 'Cloudflare STUN', 'api6.ipify.org', 'stun.cloudflare.com', 'Видит ваш IP-адрес', 'без указанного срока', 'согласие только на этот запуск']) assert.ok(tpText().includes(name), `the block names ${name}`);
+    assert.deepEqual(tpEl().querySelectorAll('a').map(a => a.href), ['https://bash.ws/privacy', 'https://www.ipify.org/', 'https://www.cloudflare.com/privacypolicy/'], 'a policy link for every service');
+    const runButton = () => tpEl().querySelector('[data-action="run-third-party"]');
+    assert.equal(runButton().textContent, 'Да, запустить');
+    assert.ok(!tpEl().querySelector('.tracker-verdict'), 'no verdict before the button');
+    assert.equal(state.thirdParty.status, 'idle');
+
+    // The button: the three tests, one verdict each. bash.ws sees ten lookups; the resolvers are
+    // the provider's own and Google's (no leak); there is an IPv6; STUN sees an address that no
+    // site saw — the WebRTC leak.
+    await app.handleThirdParty();
+    await settle();
+    assert.equal(bashLookups, 10, 'ten lookups for bash.ws');
+    assert.ok(rtcConfigs.some(config => config.iceServers?.[0]?.urls === 'stun:stun.cloudflare.com:3478'), 'the STUN server is Cloudflare\'s');
+    assert.equal(state.thirdParty.status, 'done');
+    assert.equal(state.thirdParty.dns.resolvers.length, 2);
+    assert.equal(tpEl().querySelectorAll('.tracker-verdict').length, 3);
+    assert.equal(runButton().textContent, 'Проверить ещё раз');
+    assert.ok(/Адреса сайтов ищет публичный DNS-сервис: Google LLC \(US\)/.test(tpText()), tpText());
+    assert.ok(/У вас два адреса: IPv6 2001:db8:1:2::5 и IPv4 198\.51\.100\.2/.test(tpText()), tpText());
+    assert.ok(/Через WebRTC любой сайт может узнать адрес 203\.0\.113\.9/.test(tpText()), tpText());
+    assert.ok(!/DNS is not leaked/.test(tpText()), 'bash.ws\'s own conclusion is not shown');
+    assert.ok(![...localStore.keys(), ...sessionStore.keys(), ...cookieStore.keys()].some(key => /third|consent|bash|ipify/i.test(key)), 'the consent is stored nowhere');
+    await app.render('en');
+    await settle();
+    assert.ok(/Site names are looked up by a public DNS service: Google LLC \(US\)/.test(tpText()) && /Looks like a leak/.test(tpText()), tpText());
+    await app.render('uz');
+    await settle();
+    assert.ok(/Sayt manzillarini ommaviy DNS-xizmat qidirmoqda: Google LLC \(US\)/.test(tpText()), tpText());
+    await app.render('ru');
+    await settle();
+
+    // Services that do not answer are said to be silent — never "no leak".
+    thirdPartyDown = true;
+    stunCandidate = null;
+    await app.handleThirdParty();
+    await settle();
+    assert.deepEqual([state.thirdParty.dns, state.thirdParty.ipv6, state.thirdParty.stun].map(r => r.status), ['noAnswer', 'noAnswer', 'noAnswer']);
+    assert.deepEqual(tpEl().querySelectorAll('.data-row--status').map(row => /Сервис не ответил/.test(textOf(row))), [true, true, true], tpText());
+    assert.ok(!/Утечки нет|IPv6 нет/.test(tpText()), 'a silent service is not "no leak"');
+    thirdPartyDown = false;
+    stunCandidate = 'candidate:1 1 udp 1677729535 203.0.113.9 54400 typ srflx raddr 0.0.0.0 rport 0';
+    state.thirdParty = { status: 'idle', dns: null, ipv6: null, stun: null };
+  }
 
   // The family chrome's words follow the page's language; ds/v1/chrome.js opens the menus and
   // switches the theme (its behaviour is checked where it is written, in about-me-page).
@@ -1565,6 +1659,87 @@ const waitFor = async (cond, label) => {
     assert.match(appCode, /action === 'leave-mark' \|\| action === 'remove-mark'\) handleMark\(action\)/, 'handleMark runs on the buttons');
     assert.match(read('site/src/signals.js'), /window\[type\]\.setItem\(x, x\);\n\s*const ok = [^\n]+\n\s*window\[type\]\.removeItem\(x\);/, 'the probe removes its key');
     assert.deepEqual([...localStore.keys()], [], 'nothing of the page\'s own stays in localStorage');
+  }
+
+  // The tests with third-party services: the logic of each verdict, every verdict in three
+  // languages, and that only the button starts them.
+  {
+    const tp = await import(moduleUrl('./site/src/thirdparty.js'));
+    assert.equal(tp.asnOf('AS49714 Edge Technology Plus'), 49714);
+    assert.equal(tp.asnOf(''), null);
+    // The shape bash.ws answers with, from a real run (addresses replaced by documentation ones).
+    const sample = [
+      { ip: '2001:db8:a081:1::21', country: 'uz', country_name: 'Uzbekistan', asn: 'AS49714 Edge Technology Plus d.o.o. Beograd', org: 'Edge Technology Plus d.o.o. Beograd', type: 'ip' },
+      { ip: '2001:db8:8050:b::2', country: 'uz', country_name: 'Uzbekistan', asn: 'AS49714 Edge Technology Plus d.o.o. Beograd', org: 'Edge Technology Plus d.o.o. Beograd', type: 'dns' },
+      { ip: '192.0.2.10', country: 'uz', country_name: 'Uzbekistan', asn: 'AS12365 JC LLC Sarkor-Telecom', org: 'JC LLC Sarkor-Telecom', type: 'dns' },
+      { ip: '192.0.2.10', country: 'uz', country_name: 'Uzbekistan', asn: 'AS12365 JC LLC Sarkor-Telecom', org: 'JC LLC Sarkor-Telecom', type: 'dns' },
+      { ip: 'DNS may be leaking.', country: '', country_name: '', asn: '', org: '', type: 'conclusion' }
+    ];
+    const parsed = tp.parseDnsLeak(sample);
+    assert.equal(parsed.status, 'done');
+    assert.equal(parsed.ip.asn, 49714);
+    assert.deepEqual(parsed.resolvers.map(r => [r.asn, r.country]), [[49714, 'UZ'], [12365, 'UZ']], 'one resolver once');
+    assert.deepEqual(tp.parseDnsLeak([]), { status: 'noAnswer' });
+    assert.deepEqual(tp.parseDnsLeak({ error: 'x' }), { status: 'noAnswer' });
+    assert.deepEqual(tp.parseDnsLeak([sample[0], sample[4]]), { status: 'noAnswer' }, 'no lookup seen: the service is not read as "no leak"');
+    const other = tp.dnsVerdict(parsed);
+    assert.equal(other.kind, 'other');
+    assert.deepEqual(other.same, ['Edge Technology Plus d.o.o. Beograd (UZ)']);
+    assert.deepEqual(other.other, ['JC LLC Sarkor-Telecom (UZ)']);
+    assert.equal(tp.dnsVerdict(parsed, { vpn: true }).kind, 'leak', 'with a VPN, another network is a leak');
+    assert.equal(tp.dnsVerdict({ ...parsed, resolvers: parsed.resolvers.slice(0, 1) }).kind, 'same');
+    assert.equal(tp.dnsVerdict({ ...parsed, resolvers: [{ ip: '8.8.8.8', asn: 15169, org: 'Google LLC', country: 'US' }] }, { vpn: true }).kind, 'public', 'a public resolver is not a leak');
+    assert.equal(tp.dnsVerdict({ status: 'noAnswer' }).kind, 'noAnswer');
+    assert.equal(tp.dnsVerdict(null).kind, 'noAnswer');
+    assert.deepEqual(tp.ipv6Verdict({ status: 'done', v6: null, v4: '198.51.100.2' }), { kind: 'none', v4: '198.51.100.2' });
+    assert.equal(tp.ipv6Verdict({ status: 'done', v6: '2001:db8::1', v4: '198.51.100.2' }).kind, 'both');
+    assert.equal(tp.ipv6Verdict({ status: 'done', v6: '2001:db8::1', v4: null }, { vpn: true }).kind, 'vpn');
+    assert.equal(tp.ipv6Verdict({ status: 'noAnswer' }).kind, 'noAnswer');
+    assert.equal(tp.ipv6Prefix('2001:db8:1:2::5'), '2001:db8:1:2');
+    assert.equal(tp.ipv6Prefix('2001:0db8:0001:0002:aaaa:bbbb:cccc:dddd'), '2001:db8:1:2');
+    assert.equal(tp.ipv6Prefix('2001:db8::1'), '2001:db8:0:0');
+    assert.equal(tp.ipv6Prefix('198.51.100.2'), null);
+    assert.equal(tp.stunVerdict({ status: 'off' }).kind, 'off');
+    assert.equal(tp.stunVerdict({ status: 'noAnswer' }, ['198.51.100.2']).kind, 'noAnswer', 'a silent STUN server is not "no leak"');
+    assert.equal(tp.stunVerdict({ status: 'done', ips: ['198.51.100.2'] }, ['198.51.100.2', null]).kind, 'match');
+    assert.equal(tp.stunVerdict({ status: 'done', ips: ['2001:db8:1:2:aaaa::9'] }, ['2001:db8:1:2::5']).kind, 'match', 'one device, another IPv6 of its /64');
+    assert.deepEqual(tp.stunVerdict({ status: 'done', ips: ['203.0.113.9'] }, ['198.51.100.2']), { kind: 'leak', ips: ['203.0.113.9'], seen: ['198.51.100.2'] });
+    assert.equal(tp.stunVerdict({ status: 'done', ips: ['2001:db8:9::1'] }, ['198.51.100.2']).kind, 'unchecked', 'no IPv6 to compare with: shown, not judged');
+    assert.equal(tp.stunVerdict({ status: 'done', ips: ['203.0.113.9'] }, []).kind, 'unchecked');
+    // Every verdict of every test says something whole in every language, and has its badge.
+    const cases = {
+      dns: ['noAnswer', tp.dnsVerdict({ ...parsed, resolvers: parsed.resolvers.slice(0, 1) }), { kind: 'public', yours: 'X', same: ['X (UZ)'], public: ['Google LLC (US)'], other: [] }, other, { ...other, same: [], public: ['Google LLC (US)'] }, { ...other, same: [], yours: null }, tp.dnsVerdict(parsed, { vpn: true })],
+      ipv6: ['noAnswer', { kind: 'none', v4: '198.51.100.2' }, { kind: 'both', v6: '2001:db8::1', v4: '198.51.100.2' }, { kind: 'both', v6: '2001:db8::1', v4: null }, { kind: 'vpn', v6: '2001:db8::1', v4: null }],
+      stun: ['noAnswer', 'off', { kind: 'match', ips: ['198.51.100.2'] }, { kind: 'unchecked', ips: ['203.0.113.9'] }, { kind: 'leak', ips: ['203.0.113.9'], seen: ['198.51.100.2'] }]
+    };
+    const { I18N } = await import(moduleUrl('./site/src/i18n/index.js'));
+    for (const lang of ['ru', 'en', 'uz']) {
+      const words = I18N[lang].thirdParty;
+      assert.deepEqual(Object.keys(words.services), tp.SERVICES.map(service => service.key), `${lang}: words for every service`);
+      for (const [test, verdicts] of Object.entries(cases)) {
+        for (const raw of verdicts) {
+          const verdict = typeof raw === 'string' ? { kind: raw } : raw;
+          const text = words.tests[test].verdict(verdict);
+          assert.ok(typeof text === 'string' && text.length > 40 && !/undefined|null|NaN|\[object/.test(text), `${lang} ${test} ${verdict.kind}: ${text}`);
+          assert.ok(words.tests[test].badge[verdict.kind], `${lang} ${test}: a badge for ${verdict.kind}`);
+        }
+      }
+      assert.match(words.tests.dns.verdict(other), /Sarkor-Telecom/, `${lang}: the verdict names the network`);
+    }
+    // Only the button starts them: thirdparty.js runs nothing on import, app.js calls each test
+    // once, in handleThirdParty, which only the button's data-action reaches.
+    const tpSource = read('site/src/thirdparty.js');
+    assert.doesNotMatch(tpSource.replace(/^\s*\/\/.*$/gm, ''), /^(?:run|fetch|await|new RTC)/m, 'thirdparty.js runs nothing on import');
+    assert.doesNotMatch(tpSource, /setItem|document\.cookie|indexedDB|caches\./, 'thirdparty.js stores nothing');
+    const appCode = read('site/src/app.js');
+    const handler = appCode.slice(appCode.indexOf('export async function handleThirdParty'), appCode.indexOf('// The family footer is in the markup'));
+    for (const fn of ['runDnsLeakTest', 'runIpv6Test', 'runStunTest']) {
+      assert.equal(appCode.split(`${fn}(`).length - 1, 1, `${fn} is called once`);
+      assert.ok(handler.includes(`${fn}(`), `${fn} runs in handleThirdParty`);
+    }
+    assert.match(appCode, /action === 'run-third-party'\) handleThirdParty\(\)/, 'handleThirdParty runs on the button');
+    const startProbesSource = appCode.slice(appCode.indexOf('function startProbes'), appCode.indexOf('export async function handleMark'));
+    assert.ok(!/thirdParty|runDns|runIpv6|runStun/.test(startProbesSource), 'start-up runs no third-party test');
   }
 
   // The supercookie test against a fake browser with all five places: what is kept after each way

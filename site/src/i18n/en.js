@@ -1,5 +1,5 @@
 // English strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.5.2';
+import { CANONICAL_URL } from '../config.js?v=4.6.0';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -15,7 +15,7 @@ export default {
         <p>
           Between opening your laptop and a loaded web page, several companies learn something about you.
           This page walks through it step by step, on your real data: everything below is what your browser
-          just handed to this site. Nothing is sent anywhere except what you trigger yourself with the buttons at steps 3 and 6.
+          just handed to this site. Nothing is sent anywhere except what you trigger yourself with the buttons: at steps 3 and 6 and in the tests with third-party services.
         </p>
         <details>
           <summary class="intro-more">How this page handles your data</summary>
@@ -36,6 +36,9 @@ export default {
             <li>On “Leave a mark” at step 6: one random number, kept for a day in five places of your browser, to show
               which of them survive clearing cookies. It is sent nowhere; only the cookie copy goes, as every cookie does,
               with requests to this site’s server, which neither reads nor keeps it.</li>
+            <li>On “Yes, run them” in the tests with third-party services, after step 6: requests to bash.ws (the DNS leak
+              test), ipify (IPv6) and Cloudflare’s STUN server (WebRTC). They see your IP address and browser, and bash.ws
+              also the addresses of your DNS servers. Before the button the page contacts none of them; the consent is not stored.</li>
           </ul>
         </details>
       </section>
@@ -194,6 +197,71 @@ export default {
         firefox: 'uBlock Origin plus about:config → privacy.resistFingerprinting → true: Firefox will give every site the same picture.',
         brave: 'Shields → Block fingerprinting: Strict. Brave adds noise to Canvas and audio, so the fingerprint changes from site to site.',
         safari: 'Safari partly protects against fingerprinting by itself. Add AdGuard for Safari against the trackers.'
+      }
+    }
+  },
+
+  // Tests with third-party services after step 6 (thirdparty.js, walk.js): only on their button.
+  thirdParty: {
+    label: 'Optional',
+    title: 'Tests with third-party services',
+    subtitle: 'Three classic leaks past a VPN',
+    lead: 'The page found out everything above on its own. The three tests below cannot work that way: they need someone else’s server to say what it saw. They answer a question that matters if you use a VPN: does your computer give you away around it — through DNS, IPv6 or WebRTC?',
+    servicesTitle: 'Who the page will ask',
+    hosts: 'Addresses',
+    policy: 'Privacy policy',
+    services: {
+      dns: { test: 'DNS leak test', sees: 'Sees your IP address and browser, and the addresses of the DNS servers that look up sites for you. Under its policy it keeps the IP and visit data for no stated period and may share them with contractors for analytics.' },
+      ipv6: { test: 'IPv6 test', sees: 'Sees your IP address — IPv6 and IPv4 — and browser. It says it logs nothing about visitors.' },
+      stun: { test: 'WebRTC test', sees: 'The STUN server of Cloudflare, which also hosts this page. Sees your IP address: that is what it sends back.' }
+    },
+    button: 'Yes, run them',
+    running: 'Checking…',
+    rerun: 'Check again',
+    note: 'Until you press it, the page contacts none of these services. Pressing is consent to this run only: it is stored nowhere, and after a reload the page asks again. The requests go without cookies and without this page’s address.',
+    waiting: 'Waiting for an answer…',
+    limits: 'These are checks, not a guarantee: a service can be wrong, and a VPN can behave differently on different networks. If a test found a leak, turn on the VPN’s leak protection (called “kill switch”, “block IPv6” or “custom DNS”) and check again.',
+    tests: {
+      dns: {
+        title: 'DNS leak',
+        yourIp: 'Your address as bash.ws saw it',
+        resolvers: 'Who looked up the sites',
+        result: 'Result',
+        badge: { noAnswer: 'No answer', same: 'No leak', public: 'No leak', other: 'Check this', leak: 'Looks like a leak' },
+        verdict: ({ kind, yours, same = [], public: pub = [], other = [] }) => {
+          if (kind === 'noAnswer') return 'The service did not answer, or the browser did not let the page make the test lookups. This test says nothing about a DNS leak.';
+          if (kind === 'same') return `Site names are looked up by the same network you go online through${yours ? ` — ${yours}` : ''}. With a VPN on, those are its servers, and there is no leak. With it off, that is your provider: it sees which sites you open, as at step 5.`;
+          if (kind === 'public') return `Site names are looked up by a public DNS service: ${pub.join(', ')}. That is not a leak: your browser, system or VPN is set up that way. But that service sees which sites you open.`;
+          if (kind === 'leak') return `A VPN seems to be on (step 3), yet site names are looked up by another network: ${other.join(', ')}. If that is not your VPN’s servers but your home provider, this is a DNS leak: it sees which sites you open even though your traffic goes through the VPN.`;
+          const known = [...(same.length ? [yours ? `your address’s network (${yours})` : 'your address’s network'] : []), ...pub];
+          const lead = known.length ? `Besides ${known.join(' and ')}, site names are also looked up by ${other.join(', ')}.` : `Site names are looked up not by your address’s network${yours ? ` (${yours})` : ''} but by another: ${other.join(', ')}.`;
+          return `${lead} With the VPN off, these are usually your provider’s or router’s DNS servers, and all is well. With a VPN on, this is a leak: that network sees which sites you open, around the VPN.`;
+        }
+      },
+      ipv6: {
+        title: 'IPv6 leak',
+        result: 'Result',
+        absent: 'none',
+        badge: { noAnswer: 'No answer', none: 'No IPv6', both: 'IPv6 present', vpn: 'Check this' },
+        verdict: ({ kind, v6, v4 }) => {
+          if (kind === 'noAnswer') return 'The service answered neither over IPv6 nor over IPv4. This test could not tell whether you have IPv6.';
+          if (kind === 'none') return 'You have no IPv6 address, so nothing can leak through IPv6: sites see only the IPv4 address.';
+          if (kind === 'vpn') return `A VPN seems to be on (step 3), and you have an IPv6 address, ${v6}. If the VPN does not support IPv6, this is your provider’s address, and sites that speak IPv6 see it around the VPN. Turn the VPN off and check again: if the address is the same, it is a leak — turn on “block IPv6” in the VPN or turn IPv6 off in your network settings.`;
+          return `You have two addresses: IPv6 ${v6} and IPv4 ${v4 || '—'}. Sites that speak IPv6 see the first. Without a VPN that is normal. When you turn a VPN on, check again: the IPv6 address should change or disappear. If it stays the same, the VPN lets IPv6 past itself.`;
+        }
+      },
+      stun: {
+        title: 'WebRTC leak',
+        found: 'Address the STUN server saw',
+        result: 'Result',
+        badge: { noAnswer: 'No answer', off: 'WebRTC off', match: 'No leak', unchecked: 'Nothing to compare', leak: 'Looks like a leak' },
+        verdict: ({ kind, ips = [], seen = [] }) => {
+          if (kind === 'noAnswer') return 'The STUN server did not answer. That happens when a VPN, the network or the browser’s settings block such requests — then nothing leaks through WebRTC. But it also happens when the service is down, so this test cannot say for sure.';
+          if (kind === 'off') return 'This browser has no WebRTC, or it is turned off: no address can leak through it.';
+          if (kind === 'match') return `Through WebRTC a site learns the same address as the usual way: ${ips.join(', ')}. No leak.`;
+          if (kind === 'unchecked') return `WebRTC shows the address ${ips.join(', ')}, but there is nothing to compare it with: the other services did not answer. Compare it with the address at step 3.`;
+          return `Through WebRTC any site can learn the address ${ips.join(', ')}, while the usual way sites see ${seen.join(', ')}. With a VPN on, this is the classic leak: your real address shows around the VPN. Without a VPN this happens with mobile carriers that have several outside addresses.`;
+        }
       }
     }
   },

@@ -1,6 +1,6 @@
 # Fingerprint — Who Learns What About You While You Open a Website
 
-> An educational page about online privacy for people who are not technical: six steps from opening a laptop to a loaded website, and at each step, on the visitor's real data, who learns what about them and what to do about it. Everything is computed in the browser and never uploaded; only the button at step 3 sends one request to the site's own Cloudflare Worker, and only the button of the supercookie test at step 6 keeps anything in the browser: a random mark, for a day.
+> An educational page about online privacy for people who are not technical: six steps from opening a laptop to a loaded website, and at each step, on the visitor's real data, who learns what about them and what to do about it. Everything is computed in the browser and never uploaded; only the button at step 3 sends one request to the site's own Cloudflare Worker, only the button "Yes, run them" after step 6 contacts third-party services (bash.ws, ipify, Cloudflare's STUN server) for leak tests, and only the button of the supercookie test at step 6 keeps anything in the browser: a random mark, for a day.
 
 ## What It Does
 
@@ -13,6 +13,7 @@ The page is one walk of six steps: you opened your laptop (or unlocked your phon
 - **One action per step**, for macOS, iOS, Windows, Android, ChromeOS and Linux, and for Chrome, Firefox, Brave and Safari.
 - **Bait check for ad blockers**: three hidden elements with the class names blockers hide, plus the Do Not Track and Global Privacy Control signals; nothing is loaded from anywhere.
 - **WebRTC probe** without a STUN server: it sends nothing and reports whether a real address shows in the ICE candidates.
+- **Tests with third-party services**, after step 6 and only on the visitor's consent (the button "Yes, run them"; the consent is not stored): a DNS leak test through bash.ws (which networks look up site names, compared with the IP's network and the VPN signs of step 3), an IPv6 check through ipify, and WebRTC with Cloudflare's public STUN server (does the address it sees differ from the one sites see). The block names every host, what it sees and its privacy policy before the button; a service that does not answer is reported as such, never as "no leak".
 - **Supercookie test**, on a button at step 6: one random mark, kept for a day in five places of the browser at once — a cookie, `localStorage`, IndexedDB, Cache Storage and the HTTP cache (an empty file, the fact of a visit). After the visitor clears cookies and reloads, the page shows which places still keep it and explains how a tracker uses such a place to put a cleared cookie back. The number is sent to no one: only the cookie copy goes, as every cookie does, with requests to this site’s server, which neither reads nor keeps it. HSTS and favicon tricks are not tested (they need many subdomains and a server that reads the visitor back).
 - Russian, English and Uzbek; light, dark and high-contrast themes; share and print.
 
@@ -23,6 +24,7 @@ The page is one walk of six steps: you opened your laptop (or unlocked your phon
 - **The button at step 3** (on click only) sends the IP to the Worker's `/api/whoami` (returned, not stored) and `/api/scan`, which asks ipquery.io (ipinfo.io as fallback) for location, ISP and connection type and Google DNS for the reverse record and the blocklists. The scan report is cached for one hour under the IP. There is no WHOIS lookup. Only if the Worker is down does the browser ask public IP services directly (ipapi.co and freeipapi.com, then ipify.org and myip.com).
 - **Anonymous stats**: each check adds one to aggregate counters (browser and version, OS, country, TLS version) — no IP, no ID, no timestamps; anyone can read them at `/api/stats`.
 - **Stylesheets and fonts** (the morgunov.tech design system, IBM Plex) load from s.morgunov.tech, the author's own site, which sets no cookies and runs no analytics; those requests carry nothing about the fingerprint.
+- **Tests with third-party services** (on the button "Yes, run them" only, consent for that run, stored nowhere): bash.ws (`/id`, ten lookups of `1…10.<id>.bash.ws`, `/dnsleak/test/<id>?json`) sees the IP, the browser and the addresses of the visitor's DNS resolvers and, under its policy, keeps visit data for no stated period; ipify (`api6.ipify.org`, `api.ipify.org`) sees the IPv6 and IPv4 addresses and says it logs nothing; Cloudflare's STUN server (`stun.cloudflare.com:3478`) sees the IP it reflects. No cookies, no Referer; the answers stay in the page's memory.
 - **Kept in the browser**: one `localStorage` key of this site — `theme-preference` (the chosen theme). It is not a cookie and is not sent with a request. The language picked in the menu is not stored. Only if the visitor presses "Leave a mark" at step 6, the supercookie test keeps a random mark for a day under `fp_mark` (a cookie, `localStorage`, an IndexedDB database, a Cache Storage cache) and an empty file in the HTTP cache; the cookie goes with requests to the site's own host, which neither reads nor keeps it. "Remove the mark" erases all but the cached file, which no page can remove and which the page ignores after a day.
 
 ## API
@@ -46,7 +48,7 @@ Russian, English and Uzbek. The address names the language: https://fprint.morgu
 
 The page’s own text for each step, as a visitor reads it after the measurements.
 
-Between opening your laptop and a loaded web page, several companies learn something about you. This page walks through it step by step, on your real data: everything below is what your browser just handed to this site. Nothing is sent anywhere except what you trigger yourself with the buttons at steps 3 and 6.
+Between opening your laptop and a loaded web page, several companies learn something about you. This page walks through it step by step, on your real data: everything below is what your browser just handed to this site. Nothing is sent anywhere except what you trigger yourself with the buttons: at steps 3 and 6 and in the tests with third-party services.
 
 **How this page handles your data**
 
@@ -56,6 +58,7 @@ Everything is computed in your browser and never uploaded; no third party sees i
 - On the button at step 3: requests to our server. It shows your IP, provider and headers, and checks the IP through ipquery.io (ipinfo.io as fallback) and Google DNS. The report is kept under your IP for an hour; the anonymous statistics (browser, OS, country) do not include the IP. If our server is down, the browser asks public IP services directly (ipapi.co, freeipapi.com, ipify.org, myip.com).
 - The fonts and stylesheets of the morgunov.tech design system come from s.morgunov.tech, the author's own site: like any server it sees your IP address and browser, but it sets no cookies and runs no analytics. Those requests carry nothing about your fingerprint.
 - On “Leave a mark” at step 6: one random number, kept for a day in five places of your browser, to show which of them survive clearing cookies. It is sent nowhere; only the cookie copy goes, as every cookie does, with requests to this site’s server, which neither reads nor keeps it.
+- On “Yes, run them” in the tests with third-party services, after step 6: requests to bash.ws (the DNS leak test), ipify (IPv6) and Cloudflare’s STUN server (WebRTC). They see your IP address and browser, and bash.ws also the addresses of your DNS servers. Before the button the page contacts none of them; the consent is not stored.
 
 ### Step 1. You opened your laptop / You unlocked your phone / You picked up your tablet / You switched on your computer
 
