@@ -1,15 +1,16 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION } from './config.js?v=4.5.2';
-import { getEl, esc } from './dom.js?v=4.5.2';
-import { state, snapshot } from './state.js?v=4.5.2';
-import { I18N, textsFor } from './i18n/index.js?v=4.5.2';
-import { getSnapshot } from './signals.js?v=4.5.2';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.5.2';
-import { runTrackerTests } from './trackers.js?v=4.5.2';
-import { renderWalk } from './walk.js?v=4.5.2';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.5.2';
-import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.5.2';
+import { APP_VERSION } from './config.js?v=4.6.0';
+import { getEl, esc } from './dom.js?v=4.6.0';
+import { state, snapshot } from './state.js?v=4.6.0';
+import { I18N, textsFor } from './i18n/index.js?v=4.6.0';
+import { getSnapshot } from './signals.js?v=4.6.0';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.6.0';
+import { runTrackerTests } from './trackers.js?v=4.6.0';
+import { renderWalk } from './walk.js?v=4.6.0';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.6.0';
+import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.6.0';
+import { runDnsLeakTest, runIpv6Test, runStunTest } from './thirdparty.js?v=4.6.0';
 
 /* ---- The family chrome ---- */
 
@@ -125,6 +126,26 @@ export async function handleMark(action) {
     state.markBusy = false;
     renderWalk(textsFor(state.lang));
   }
+}
+
+/* ---- Tests with third-party services (after step 6) ---- */
+
+// The one place the page contacts ipleak.net, ipify and Cloudflare's STUN server: the button "Yes, run
+// them", which is the visitor's consent for this run only. The three tests run side by side and
+// each redraws the walk when its answer comes; the consent is not stored.
+export async function handleThirdParty() {
+  if (state.thirdParty.status === 'running') return;
+  state.thirdParty = { status: 'running', dns: null, ipv6: null, stun: null };
+  renderWalk(textsFor(state.lang));
+  const settle = key => result => { state.thirdParty[key] = result; renderWalk(textsFor(state.lang)); };
+  const failed = key => err => { console.warn(`${key} test failed`, err); settle(key)({ status: 'noAnswer' }); };
+  await Promise.all([
+    runDnsLeakTest().then(settle('dns'), failed('dns')),
+    runIpv6Test().then(settle('ipv6'), failed('ipv6')),
+    runStunTest().then(settle('stun'), failed('stun'))
+  ]);
+  state.thirdParty.status = 'done';
+  renderWalk(textsFor(state.lang));
 }
 
 // The family footer is in the markup (index.html), so it is there without JavaScript. The script
@@ -263,6 +284,7 @@ export function initApp() {
     else if (action === 'share') handleShareClick(btn).catch(() => {});
     else if (action === 'save') handleSaveClick().catch(() => {});
     else if (action === 'leave-mark' || action === 'remove-mark') handleMark(action).catch(e => console.error(e));
+    else if (action === 'run-third-party') handleThirdParty().catch(e => console.error(e));
   });
 
   state.lang = lang;

@@ -1,5 +1,5 @@
 // Uzbek strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.5.2';
+import { CANONICAL_URL } from '../config.js?v=4.6.0';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -16,7 +16,7 @@ export default {
           Noutbukni ochishdan sahifa yuklanishigacha bir nechta kompaniya siz haqingizda nimadir bilib oladi.
           Bu sahifa buni qadam-baqadam, sizning haqiqiy ma’lumotlaringizda ko‘rsatadi: quyidagilarning hammasi
           brauzeringiz hozirgina shu saytga bergan ma’lumotlar.
-          3 va 6-qadamlardagi tugmalar orqali o‘zingiz ishga tushiradigan jarayonlardan tashqari hech narsa hech qayerga yuborilmaydi.
+          3 va 6-qadamlarda hamda tashqi xizmatlar yordamidagi tekshiruvlarda o‘zingiz tugmalar orqali ishga tushirgan so‘rovlardan tashqari hech qayerga hech narsa yuborilmaydi.
         </p>
         <details>
           <summary class="intro-more">Bu sahifa ma’lumotlar bilan qanday ishlaydi</summary>
@@ -35,6 +35,7 @@ export default {
               keladi: har qanday server kabi u IP manzilingiz va brauzeringizni ko‘radi, lekin cookie qo‘ymaydi va
               analitika yuritmaydi. Bu so‘rovlar barmoq izingiz haqida hech narsa olib ketmaydi.</li>
             <li>6-qadamdagi «Belgi qoldirish» tugmasi bosilganda, brauzeringizning beshta joyidan qaysilari cookie fayllar tozalanganidan so‘ng saqlanib qolishini ko‘rsatish uchun, ularga bir sutkaga bitta tasodifiy son yoziladi. U hech qayerga yuborilmaydi: faqatgina belgisi bor cookie, har qanday cookie kabi, so‘rovlar bilan birga ushbu sayt serveriga ketadi, biroq server uni o‘qimaydi va saqlamaydi.</li>
+            <li>6-qadamdan keyin tashqi xizmatlar ishtirokidagi tekshiruvlarda «Ha, ishga tushirish» tugmasi bosilganda ipleak.net (DNS sizib chiqishini tekshirish, AirVPN xizmati), ipify (IPv6) va Cloudflare STUN-serveriga (WebRTC) so‘rovlar yuboriladi. Ular sizning IP-manzilingiz va brauzeringizni, ipleak.net esa qo‘shimcha ravishda DNS-serverlaringiz manzillarini ham ko‘radi. Tugma bosilgunga qadar sahifa ularga murojaat qilmaydi; rozilik saqlab qolinmaydi.</li>
           </ul>
         </details>
       </section>
@@ -193,6 +194,71 @@ export default {
         firefox: 'uBlock Origin va about:config → privacy.resistFingerprinting → true: Firefox har bir saytga bir xil rasm bera boshlaydi.',
         brave: 'Shields → Barmoq izini bloklash: Qat’iy. Brave Canvas va ovozga shovqin qo‘shadi, iz saytdan saytga o‘zgaradi.',
         safari: 'Safari barmoq izidan qisman o‘zi himoya qiladi. Hisoblagichlarga qarshi AdGuard for Safari qo‘shing.'
+      }
+    }
+  },
+
+  // Tests with third-party services after step 6 (thirdparty.js, walk.js): only on their button.
+  thirdParty: {
+    label: 'Ixtiyoriy',
+    title: 'Tashqi xizmatlar orqali tekshirish',
+    subtitle: 'VPN ni chetlab o‘tuvchi uchta odatiy sizib chiqish',
+    lead: 'Yuqoridagilarning barchasini sahifa o‘zi aniqladi. Quyidagi uchta tekshiruvni esa bunday o‘tkazib bo‘lmaydi: nimalarni ko‘rganini aytib beradigan begona server kerak bo‘ladi. Ular VPN foydalanuvchilari uchun muhim bo‘lgan savolga javob beradi: kompyuteringiz VPN ni chetlab o‘tib, DNS, IPv6 yoki WebRTC orqali sizni fosh qilib qo‘ymayaptimi?',
+    servicesTitle: 'Sahifa kimga murojaat qiladi',
+    hosts: 'Manzillar',
+    policy: 'Maxfiylik siyosati',
+    services: {
+      dns: { test: 'DNS sizib chiqishini tekshirish', sees: 'AirVPN kompaniyasining xizmati. IP-manzilingiz va brauzeringizni, shuningdek, siz uchun saytlarni qidiradigan DNS-serverlarning manzillarini ko‘radi. ipleak.net’ning o‘z siyosati yo‘q; AirVPN siyosatiga ko‘ra (havola yonida) IP-manzillar disklarga yozilmaydi va faqat ishlash uchun zarur bo‘lgan vaqtdagina xotirada saqlanadi.' },
+      ipv6: { test: 'IPv6 tekshiruvi', sees: 'IP-manzilingizni — IPv6 va IPv4’ni — hamda brauzeringizni ko‘radi. Tashrif buyuruvchilar haqida hech narsani yozib olmasligini ta’kidlaydi.' },
+      stun: { test: 'WebRTC tekshiruvi', sees: 'Ushbu sahifa joylashgan Cloudflare kompaniyasining STUN-serveri. IP-manzilingizni ko‘radi va javob tariqasida aynan uni qaytaradi.' }
+    },
+    button: 'Ha, ishga tushirish',
+    running: 'Tekshirilmoqda…',
+    rerun: 'Qayta tekshirish',
+    note: 'Tugma bosilmaguncha, sahifa ushbu xizmatlarning hech biriga murojaat qilmaydi. Tugmani bosish faqat shu safargi tekshiruv uchun rozilikni bildiradi: u hech qayerda saqlanib qolmaydi, sahifa yangilangandan so‘ng qaytadan ruxsat so‘raydi. So‘rovlar cookie-fayllarsiz va ushbu sahifa manzilisiz yuboriladi.',
+    waiting: 'Javob kutilmoqda…',
+    limits: 'Bu kafolat emas, shunchaki tekshiruvdir: xizmat adashishi, VPN esa turli tarmoqlarda o‘zini turlicha tutishi mumkin. Agar tekshiruvda ma’lumotlar sizib chiqishi aniqlansa, VPN dagi sizib chiqishdan himoyani yoqing (u «kill switch», «IPv6 ni bloklash» yoki «shaxsiy DNS» deb ataladi) va qaytadan tekshiring.',
+    tests: {
+      dns: {
+        title: 'DNS sizib chiqishi',
+        yourIp: 'ipleak.net uchun manzilingiz',
+        resolvers: 'Sayt manzillarini kim qidirdi',
+        result: 'Natija',
+        badge: { noAnswer: 'Xizmat javob bermadi', same: 'Sizib chiqish yo‘q', public: 'Sizib chiqish yo‘q', other: 'Tekshiring', leak: 'Sizib chiqishga o‘xshaydi' },
+        verdict: ({ kind, yours, same = [], public: pub = [], other = [] }) => {
+          if (kind === 'noAnswer') return 'Xizmat javob bermadi yoki brauzer sahifaga tekshiruv so‘rovlarini yuborishga ruxsat bermadi. Bu tekshiruv DNS sizib chiqishi haqida hech narsa demaydi.';
+          if (kind === 'same') return `Sayt manzillarini siz internetga chiqadigan tarmoqning o‘zi qidirmoqda: ${yours || '—'}. Agar VPN yoqilgan bo‘lsa, bular uning serverlari va hech qanday sizib chiqish yo‘q. Agar o‘chiq bo‘lsa — bu sizning provayderingiz: u xuddi 5-qadamdagi kabi qaysi saytlarni ochayotganingizni ko‘radi.`;
+          if (kind === 'public') return `Sayt manzillarini ommaviy DNS-xizmat qidirmoqda: ${pub.join(', ')}. Bu sizib chiqish emas: brauzeringiz, tizimingiz yoki VPN shunday sozlangan. Lekin ushbu xizmat qaysi saytlarni ochayotganingizni ko‘radi.`;
+          if (kind === 'leak') return `Aftidan, VPN yoqilgan (3-qadam), ammo sayt manzillarini boshqa tarmoq qidirmoqda: ${other.join(', ')}. Agar bu VPN serverlaringiz emas, balki uyingizdagi provayder bo‘lsa — bu DNS sizib chiqishidir: trafik VPN orqali o‘tayotgan bo‘lsa-da, u qaysi saytlarni ochayotganingizni ko‘radi.`;
+          const known = [...(same.length ? [yours ? `manzilingiz tarmog‘i (${yours})` : 'manzilingiz tarmog‘i'] : []), ...pub];
+          const lead = known.length ? `${known.join(' va ')} dan tashqari, sayt manzillarini ${other.join(', ')} ham qidirmoqda.` : `Sayt manzillarini manzilingiz tarmog‘i emas, balki boshqasi qidirmoqda: ${other.join(', ')}.`;
+          return `${lead.charAt(0).toUpperCase()}${lead.slice(1)} Agar VPN o‘chiq bo‘lsa, bu odatda provayder yoki routerning DNS-serverlari bo‘ladi va hammasi joyida. Agar VPN yoqilgan bo‘lsa — bu sizib chiqish: ushbu tarmoq VPN ni chetlab o‘tib, qaysi saytlarni ochayotganingizni ko‘radi.`;
+        }
+      },
+      ipv6: {
+        title: 'IPv6 sizib chiqishi',
+        result: 'Natija',
+        absent: 'yo‘q',
+        badge: { noAnswer: 'Xizmat javob bermadi', none: 'IPv6 yo‘q', both: 'IPv6 bor', vpn: 'Tekshiring' },
+        verdict: ({ kind, v6, v4 }) => {
+          if (kind === 'noAnswer') return 'Xizmat IPv6 bo‘yicha ham, IPv4 bo‘yicha ham javob bermadi. Ushbu tekshiruv sizda IPv6 bor-yo‘qligini aniqlay olmadi.';
+          if (kind === 'none') return 'Sizda IPv6 manzili yo‘q, shuning uchun IPv6 orqali hech narsa sizib chiqmaydi: saytlar faqat IPv4 manzilni ko‘radi.';
+          if (kind === 'vpn') return `Aftidan, VPN yoniq (3-qadam), sizda esa ${v6} IPv6 manzili bor. Agar VPN IPv6 ni qo‘llab-quvvatlamasa, bu provayderingizning manzili bo‘ladi va IPv6 bilan ishlaydigan saytlar uni VPN ni chetlab o‘tib ko‘radi. VPN ni o‘chiring va yana bir bor tekshiring: agar manzil o‘zgarmasa, bu sizib chiqish demakdir — VPN da «IPv6 ni bloklash» funksiyasini yoqing yoki tarmoq sozlamalarida IPv6 ni o‘chirib qo‘ying.`;
+          return `Sizda ikkita manzil bor: IPv6 ${v6} va IPv4 ${v4 || '—'}. IPv6 bilan ishlay oladigan saytlar birinchisini ko‘radi. VPNsiz bu normal holat. VPN ni yoqqaningizda, yana bir bor tekshiring: IPv6 manzili o‘zgarishi yoki yo‘qolishi kerak. Agar u o‘zgarmagan bo‘lsa, VPN IPv6 ni chetlab o‘tkazib yuboryapti.`;
+        }
+      },
+      stun: {
+        title: 'WebRTC sizib chiqishi',
+        found: 'STUN aniqlagan manzil',
+        result: 'Natija',
+        badge: { noAnswer: 'Xizmat javob bermadi', off: 'WebRTC o‘chiq', match: 'Sizib chiqish yo‘q', unchecked: 'Solishtirishga hech narsa yo‘q', leak: 'Sizib chiqishga o‘xshaydi' },
+        verdict: ({ kind, ips = [], seen = [] }) => {
+          if (kind === 'noAnswer') return 'STUN serveri javob bermadi. VPN, tarmoq yoki brauzer sozlamalari bunday so‘rovlarni o‘tkazib yubormaganda shunday bo‘ladi — bunda WebRTC orqali hech narsa sizib chiqmaydi. Ammo xizmat ishlamayotganda ham shunday bo‘lishi mumkin, shuning uchun aniq bir narsa deb bo‘lmaydi.';
+          if (kind === 'off') return 'Bu brauzerda WebRTC yo‘q yoki u o‘chirib qo‘yilgan: u orqali manzil sizib chiqmaydi.';
+          if (kind === 'match') return `WebRTC orqali sayt odatdagi yo‘l bilan aniqlaydigan manzilni bilib oladi: ${ips.join(', ')}. Sizib chiqish yo‘q.`;
+          if (kind === 'unchecked') return `WebRTC orqali ${ips.join(', ')} manzili ko‘rinyapti, lekin uni solishtirish uchun hech narsa yo‘q: boshqa xizmatlar javob bermadi. Uni 3-qadamdagi manzil bilan solishtiring.`;
+          return `WebRTC orqali har qanday sayt ${ips.join(', ')} manzilini bilib olishi mumkin, odatdagi yo‘l bilan esa saytlar ${seen.join(', ')} manzilini ko‘radi. Agar VPN yoqilgan bo‘lsa, bu odatiy sizib chiqishdir: haqiqiy manzilingiz VPN ni chetlab o‘tib ko‘rinib qolyapti. VPNsiz bunday holat bir nechta tashqi manzilga ega mobil operatorlarda uchraydi.`;
+        }
       }
     }
   },

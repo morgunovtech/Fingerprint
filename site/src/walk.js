@@ -1,14 +1,15 @@
 // The walk: six steps from opening the device to a loaded site, each on the visitor's real data,
 // then the sum of who learned what and the raw data for the curious.
 
-import { getEl, mkRow } from './dom.js?v=4.5.2';
-import { state, snapshot } from './state.js?v=4.5.2';
-import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=4.5.2';
-import { resolveCountryCode, getStatPercent } from './network.js?v=4.5.2';
-import { blockerDetected, trackerRows } from './trackers.js?v=4.5.2';
-import { LOCAL_TZ } from './signals.js?v=4.5.2';
-import { resolveShareUrl } from './share.js?v=4.5.2';
-import { MARK_STORES, keptStores } from './supercookie.js?v=4.5.2';
+import { getEl, mkRow } from './dom.js?v=4.6.0';
+import { state, snapshot } from './state.js?v=4.6.0';
+import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=4.6.0';
+import { resolveCountryCode, getStatPercent } from './network.js?v=4.6.0';
+import { blockerDetected, trackerRows } from './trackers.js?v=4.6.0';
+import { LOCAL_TZ } from './signals.js?v=4.6.0';
+import { resolveShareUrl } from './share.js?v=4.6.0';
+import { MARK_STORES, keptStores } from './supercookie.js?v=4.6.0';
+import { SERVICES, dnsVerdict, ipv6Verdict, stunVerdict } from './thirdparty.js?v=4.6.0';
 
 const browserGroup = detectBrowserGroup();
 // Which <details> the visitor opened, so a re-render keeps them open.
@@ -325,6 +326,120 @@ function buildSteps(basic, t) {
   return { steps, deviceName, osVendorName, browserVendorName, isp, family };
 }
 
+/* ---- Tests with third-party services ---- */
+
+const BADGES = {
+  dns: { noAnswer: 'warning', same: 'safe', public: 'safe', other: 'warning', leak: 'danger' },
+  ipv6: { noAnswer: 'warning', none: 'safe', both: 'safe', vpn: 'warning' },
+  stun: { noAnswer: 'warning', off: 'safe', match: 'safe', unchecked: 'warning', leak: 'danger' }
+};
+
+function resultGroup(test, verdict, rows, badge) {
+  const group = el('div', 'data-group');
+  group.id = `third-party-${test.key}`;
+  group.appendChild(el('h3', null, test.title));
+  appendRows(group, rows);
+  group.appendChild(mkRow(test.result, test.badge[verdict.kind], { badge }));
+  group.appendChild(el('p', 'tracker-verdict', test.verdict(verdict)));
+  return group;
+}
+
+// The block after step 6: who would be asked and what each sees, one button, then a verdict per
+// test. Nothing in it reaches the network until the button (app.js, handleThirdParty).
+function renderThirdParty(container, basic, t) {
+  const tp = t.thirdParty;
+  const run = state.thirdParty;
+  const section = el('section', 'step step--third-party');
+  section.id = 'third-party';
+  const head = el('div', 'step-head');
+  head.appendChild(el('div', 'step-num', tp.label));
+  head.appendChild(el('h2', 'step-title', tp.title));
+  head.appendChild(el('p', 'step-subtitle', tp.subtitle));
+  section.appendChild(head);
+  section.appendChild(el('p', 'step-lead', tp.lead));
+
+  const services = el('div', 'data-group');
+  services.appendChild(el('h3', null, tp.servicesTitle));
+  const list = el('ul', 'third-party-services');
+  for (const service of SERVICES) {
+    const words = tp.services[service.key];
+    const item = el('li');
+    item.appendChild(el('b', null, service.name));
+    item.appendChild(el('span', null, ` — ${words.test}. `));
+    item.appendChild(el('span', null, `${words.sees} `));
+    const hosts = el('span', 'third-party-hosts', `${tp.hosts}: `);
+    hosts.appendChild(el('code', null, service.hosts.join(', ')));
+    item.appendChild(hosts);
+    item.appendChild(el('span', null, ' '));
+    const link = el('a', null, tp.policy);
+    link.href = service.policy;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    item.appendChild(link);
+    list.appendChild(item);
+  }
+  services.appendChild(list);
+  section.appendChild(services);
+
+  const check = el('div', 'step-check');
+  const button = el('button', 'v4-btn v4-btn-primary');
+  button.type = 'button';
+  button.dataset.action = 'run-third-party';
+  button.textContent = run.status === 'running' ? tp.running : run.status === 'done' ? tp.rerun : tp.button;
+  button.disabled = run.status === 'running';
+  check.appendChild(button);
+  check.appendChild(el('p', 'step-check-note', tp.note));
+  section.appendChild(check);
+
+  if (run.status !== 'idle') {
+    const vpn = vpnLikely(basic);
+    const tests = tp.tests;
+    const pending = (test, key) => {
+      const group = el('div', 'data-group');
+      group.id = `third-party-${key}`;
+      group.appendChild(el('h3', null, test.title));
+      group.appendChild(el('p', 'group-note', tp.waiting));
+      return group;
+    };
+    // DNS
+    if (!run.dns) section.appendChild(pending(tests.dns, 'dns'));
+    else {
+      // With a VPN seen at step 3, only the addresses sites saw through it count as "yours": an
+      // IPv6 address past the tunnel is the provider's, and its resolvers would be the leak.
+      const own = {
+        ips: [state.serverData?.ip, ...(vpn ? [] : [run.ipv6?.v4, run.ipv6?.v6])].filter(Boolean),
+        asns: [state.scan?.geolocation?.asn].filter(Boolean)
+      };
+      const verdict = dnsVerdict(run.dns, { vpn, own });
+      const resolvers = run.dns.status === 'done' ? run.dns.resolvers.map(r => `${r.ip} — ${r.org || '?'}${r.country ? `, ${r.country}` : ''}`).join('; ') : null;
+      section.appendChild(resultGroup({ key: 'dns', ...tests.dns }, verdict, [
+        [tests.dns.yourIp, run.dns.ip ? `${run.dns.ip.ip} — ${run.dns.ip.org || '?'}` : null, { code: true }],
+        [tests.dns.resolvers, resolvers, { code: true }]
+      ], BADGES.dns[verdict.kind]));
+    }
+    // IPv6
+    if (!run.ipv6) section.appendChild(pending(tests.ipv6, 'ipv6'));
+    else {
+      const verdict = ipv6Verdict(run.ipv6, { vpn });
+      section.appendChild(resultGroup({ key: 'ipv6', ...tests.ipv6 }, verdict, [
+        ['IPv6', run.ipv6.status === 'done' ? (run.ipv6.v6 || tests.ipv6.absent) : null, run.ipv6.v6 ? { code: true } : {}],
+        ['IPv4', run.ipv6.v4 || null, { code: true }]
+      ], BADGES.ipv6[verdict.kind]));
+    }
+    // WebRTC with STUN: compared with every address the sites saw.
+    if (!run.stun) section.appendChild(pending(tests.stun, 'stun'));
+    else {
+      const refs = [state.serverData?.ip, run.dns?.ip?.ip, run.ipv6?.v4, run.ipv6?.v6];
+      const verdict = stunVerdict(run.stun, refs);
+      section.appendChild(resultGroup({ key: 'stun', ...tests.stun }, verdict, [
+        [tests.stun.found, run.stun.status === 'done' ? run.stun.ips.join('; ') : null, { code: true }]
+      ], BADGES.stun[verdict.kind]));
+    }
+  }
+  section.appendChild(el('p', 'group-note', tp.limits));
+  container.appendChild(section);
+}
+
 /* ---- The sum ---- */
 
 function renderSummary(container, basic, t, ctx) {
@@ -427,6 +542,7 @@ export function renderWalk(t) {
   walk.innerHTML = '';
   const ctx = buildSteps(basic, t);
   for (const step of ctx.steps) renderStep(walk, step);
+  renderThirdParty(walk, basic, t);
   renderSummary(walk, basic, t, ctx);
   renderDetails(basic, t, ctx);
 }

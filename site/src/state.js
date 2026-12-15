@@ -24,7 +24,10 @@ export const state = {
   // The visitor left a mark from this tab: the address carries #supercookie, so after a reload a
   // page that finds no mark anywhere can say that everything was forgotten.
   markLeft: false,
-  markBusy: false
+  markBusy: false,
+  // Tests with third-party services (thirdparty.js), run only from their button: idle | running |
+  // done, and each test's answer (null until it came). The consent itself is not kept anywhere.
+  thirdParty: { status: 'idle', dns: null, ipv6: null, stun: null }
 };
 
 // The computed snapshot ({basic, fp, H, pct}) and the promise while it is being computed.
