@@ -1,13 +1,14 @@
 // The walk: six steps from opening the device to a loaded site, each on the visitor's real data,
 // then the sum of who learned what and the raw data for the curious.
 
-import { getEl, mkRow } from './dom.js?v=4.4.2';
-import { state, snapshot } from './state.js?v=4.4.2';
-import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=4.4.2';
-import { resolveCountryCode, getStatPercent } from './network.js?v=4.4.2';
-import { blockerDetected, trackerRows } from './trackers.js?v=4.4.2';
-import { LOCAL_TZ } from './signals.js?v=4.4.2';
-import { resolveShareUrl } from './share.js?v=4.4.2';
+import { getEl, mkRow } from './dom.js?v=4.5.0';
+import { state, snapshot } from './state.js?v=4.5.0';
+import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=4.5.0';
+import { resolveCountryCode, getStatPercent } from './network.js?v=4.5.0';
+import { blockerDetected, trackerRows } from './trackers.js?v=4.5.0';
+import { LOCAL_TZ } from './signals.js?v=4.5.0';
+import { resolveShareUrl } from './share.js?v=4.5.0';
+import { MARK_STORES, keptStores } from './supercookie.js?v=4.5.0';
 
 const browserGroup = detectBrowserGroup();
 // Which <details> the visitor opened, so a re-render keeps them open.
@@ -84,6 +85,51 @@ function renderStep(container, step) {
     section.appendChild(action);
   }
   container.appendChild(section);
+}
+
+// The supercookie test: a button that leaves a mark, then what each place of the browser holds.
+function markBlock(t) {
+  const m = t.steps.s6.mark;
+  const marks = state.marks;
+  const kept = keptStores(marks);
+  const box = el('div', 'data-group');
+  box.id = 'supercookie';
+  box.appendChild(el('h3', null, m.title));
+  // A place the page could not read is never reported as cleared: after the button, the rows and
+  // the verdict also show when nothing readable keeps the mark but some place could not be read.
+  const unknown = marks ? MARK_STORES.filter(key => marks[key]?.state !== 'gone' && marks[key]?.state !== 'kept') : [];
+  if (kept.length || (state.markLeft && unknown.length)) {
+    for (const key of MARK_STORES) {
+      const place = marks[key] || { state: 'unavailable' };
+      if (place.state === 'unavailable') box.appendChild(mkRow(m.stores[key], m.unavailable));
+      else if (place.state === 'kept') box.appendChild(mkRow(m.stores[key], place.id ? m.kept(place.id) : m.keptVisit, { badge: 'warning' }));
+      else box.appendChild(mkRow(m.stores[key], m.gone, { badge: 'safe' }));
+    }
+    const available = MARK_STORES.filter(key => marks[key]?.state !== 'unavailable');
+    box.appendChild(el('p', 'tracker-verdict', m.verdict({
+      cookie: marks.cookie?.state || 'unavailable',
+      kept: kept.map(key => m.stores[key]),
+      cacheKept: kept.includes('httpCache'),
+      total: available.length,
+      unknown: unknown.map(key => m.stores[key])
+    })));
+  } else {
+    box.appendChild(el('p', 'group-note', state.markLeft && marks ? m.allGone : m.intro));
+  }
+  // "Remove the mark" while a place a page can empty holds it; the HTTP cache alone cannot be
+  // emptied, so then the test starts again.
+  const removable = kept.some(key => key !== 'httpCache');
+  const check = el('div', 'step-check');
+  const button = el('button', 'v4-btn');
+  button.type = 'button';
+  button.dataset.action = removable ? 'remove-mark' : 'leave-mark';
+  button.textContent = removable ? m.remove : m.button;
+  button.disabled = state.markBusy || !marks;
+  check.appendChild(button);
+  box.appendChild(check);
+  box.appendChild(el('p', 'group-note', m.note));
+  box.appendChild(el('p', 'group-note', m.limits));
+  return box;
 }
 
 /* ---- The data each step shows ---- */
@@ -272,7 +318,7 @@ function buildSteps(basic, t) {
   steps.push({
     ...common, num: 6, label: t.stepLabel(6), title: s.s6.title, subtitle: s.s6.subtitle,
     who: [[p.siteOwner, p.siteOwnerNote], [p.adNetworks, p.adNetworksNote]],
-    blocks: [{ title: checked ? s.s6.serverTitle : labels.afterCheck, rows: serverRows }, { title: s.s6.scriptsTitle, rows: scriptRows }, { node: bait }],
+    blocks: [{ title: checked ? s.s6.serverTitle : labels.afterCheck, rows: serverRows }, { title: s.s6.scriptsTitle, rows: scriptRows }, { node: bait }, { node: markBlock(t) }],
     how: s.s6.how, danger: s.s6.danger, action: s.s6.action[browserGroup] || s.s6.action.chrome
   });
 

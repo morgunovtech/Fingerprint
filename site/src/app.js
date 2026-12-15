@@ -1,14 +1,15 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION } from './config.js?v=4.4.2';
-import { getEl, esc } from './dom.js?v=4.4.2';
-import { state, snapshot } from './state.js?v=4.4.2';
-import { I18N, textsFor } from './i18n/index.js?v=4.4.2';
-import { getSnapshot } from './signals.js?v=4.4.2';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.4.2';
-import { runTrackerTests } from './trackers.js?v=4.4.2';
-import { renderWalk } from './walk.js?v=4.4.2';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.4.2';
+import { APP_VERSION } from './config.js?v=4.5.0';
+import { getEl, esc } from './dom.js?v=4.5.0';
+import { state, snapshot } from './state.js?v=4.5.0';
+import { I18N, textsFor } from './i18n/index.js?v=4.5.0';
+import { getSnapshot } from './signals.js?v=4.5.0';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.5.0';
+import { runTrackerTests } from './trackers.js?v=4.5.0';
+import { renderWalk } from './walk.js?v=4.5.0';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.5.0';
+import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.5.0';
 
 /* ---- The family chrome ---- */
 
@@ -84,10 +85,46 @@ let probesStarted = false;
 function startProbes() {
   if (probesStarted) return;
   probesStarted = true;
-  runTrackerTests().then(results => { state.trackerResults = results; renderWalk(textsFor(state.lang)); })
-    .catch(err => console.warn('tracker tests failed', err));
-  runWebRtcProbe().then(result => { state.webrtc = result; renderWalk(textsFor(state.lang)); })
-    .catch(err => console.warn('WebRTC probe failed', err));
+  const probes = [
+    runTrackerTests().then(results => { state.trackerResults = results; renderWalk(textsFor(state.lang)); })
+      .catch(err => console.warn('tracker tests failed', err)),
+    runWebRtcProbe().then(result => { state.webrtc = result; renderWalk(textsFor(state.lang)); })
+      .catch(err => console.warn('WebRTC probe failed', err)),
+    // The supercookie test only reads here: nothing is written and nothing goes to the network
+    // (the HTTP cache is asked with only-if-cached; Chrome logs its miss as ERR_CACHE_MISS).
+    readMarks().then(marks => { state.marks = marks; renderWalk(textsFor(state.lang)); })
+      .catch(err => console.warn('mark read failed', err))
+  ];
+  // A visitor who left a mark from this tab comes back to the test after the reload, once every
+  // probe has redrawn the walk (a redraw empties it for a moment and loses the scroll).
+  if (state.markLeft) void Promise.allSettled(probes).then(() => getEl('supercookie')?.scrollIntoView?.({ block: 'start' }));
+}
+
+/* ---- The supercookie test (step 6) ---- */
+
+// "Leave a mark" writes the mark and puts #supercookie into the address (history.replaceState: no
+// new entry, no move), so a reload after clearing cookies says what was forgotten; "Remove the
+// mark" erases it. Both read every place again and redraw.
+export async function handleMark(action) {
+  if (state.markBusy) return;
+  state.markBusy = true;
+  renderWalk(textsFor(state.lang));
+  try {
+    if (action === 'leave-mark') {
+      await leaveMark();
+      state.markLeft = true;
+      try {
+        const { pathname, search } = window.location;
+        window.history.replaceState(null, '', `${pathname}${search}#supercookie`);
+      } catch (_) { /* the address stays as it was */ }
+    } else {
+      await removeMark();
+    }
+    state.marks = await readMarks();
+  } finally {
+    state.markBusy = false;
+    renderWalk(textsFor(state.lang));
+  }
 }
 
 // The family footer is in the markup (index.html), so it is there without JavaScript. The script
@@ -213,9 +250,11 @@ export function initApp() {
     if (action === 'check-network') handleNetworkCheck().catch(e => console.error(e));
     else if (action === 'share') handleShareClick(btn).catch(() => {});
     else if (action === 'save') handleSaveClick().catch(() => {});
+    else if (action === 'leave-mark' || action === 'remove-mark') handleMark(action).catch(e => console.error(e));
   });
 
   state.lang = lang;
+  try { state.markLeft = window.location.hash === '#supercookie'; } catch (_) { /* no address */ }
   render(lang).catch(e => console.error(e));
 }
 

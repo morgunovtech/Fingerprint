@@ -1,5 +1,5 @@
 // Uzbek strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.4.2';
+import { CANONICAL_URL } from '../config.js?v=4.5.0';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -15,8 +15,8 @@ export default {
         <p>
           Noutbukni ochishdan sahifa yuklanishigacha bir nechta kompaniya siz haqingizda nimadir bilib oladi.
           Bu sahifa buni qadam-baqadam, sizning haqiqiy maʼlumotlaringizda koʻrsatadi: quyidagilarning hammasi
-          brauzeringiz hozirgina shu saytga bergan maʼlumotlar. 3-qadamda oʻzingiz bosadigan bitta soʻrovdan
-          tashqari hech narsa hech qayerga yuborilmaydi.
+          brauzeringiz hozirgina shu saytga bergan maʼlumotlar.
+          3 va 6-qadamlardagi tugmalar orqali oʻzingiz ishga tushiradigan jarayonlardan tashqari hech narsa hech qayerga yuborilmaydi.
         </p>
         <details>
           <summary class="intro-more">Bu sahifa maʼlumotlar bilan qanday ishlaydi</summary>
@@ -34,6 +34,7 @@ export default {
             <li>morgunov.tech dizayn tizimining shriftlari va uslublar jadvallari muallifning oʻz sayti s.morgunov.tech dan
               keladi: har qanday server kabi u IP manzilingiz va brauzeringizni koʻradi, lekin cookie qoʻymaydi va
               analitika yuritmaydi. Bu soʻrovlar barmoq izingiz haqida hech narsa olib ketmaydi.</li>
+            <li>6-qadamdagi «Belgi qoldirish» tugmasi bosilganda, brauzeringizning beshta joyidan qaysilari cookie fayllar tozalanganidan soʻng saqlanib qolishini koʻrsatish uchun, ularga bir sutkaga bitta tasodifiy son yoziladi. U hech qayerga yuborilmaydi: faqatgina belgisi bor cookie, har qanday cookie kabi, soʻrovlar bilan birga ushbu sayt serveriga ketadi, biroq server uni oʻqimaydi va saqlamaydi.</li>
           </ul>
         </details>
       </section>
@@ -162,6 +163,29 @@ export default {
       scriptsTitle: 'Bu sahifa skriptlari nimani yigʻdi',
       baitTitle: 'Bloklovchini tekshirish',
       baitNote: 'Sahifadagi uchta xoʻrak: bloklovchilar yashiradigan klasslar bilan, hamda brauzerning ikkita signali. Hech narsa hech qayerdan yuklanmaydi.',
+      mark: {
+        title: 'Superkuki sinovi: cookie fayllar tozalanganda nimalar saqlanib qoladi',
+        intro: 'Brauzerning bir yoʻla beshta joyida bitta tasodifiy son koʻrinishidagi belgini qoldirish uchun tugmani bosing. Keyin ushbu saytning cookie fayllarini odatdagidek tozalang va bu sahifaga qaytib, uni yangilang: sahifa qaysi joylar sizni hali ham eslab qolganini koʻrsatadi.',
+        button: 'Belgi qoldirish',
+        remove: 'Belgini oʻchirish',
+        stores: { cookie: 'Cookie', localStorage: 'localStorage', indexedDB: 'IndexedDB', cacheStorage: 'Cache Storage', httpCache: 'Brauzer keshi' },
+        kept: id => `Eslaydi ${id}`,
+        keptVisit: 'Tashrifni eslaydi',
+        gone: 'Unutdi',
+        unavailable: 'Mavjud emas',
+        // unknown: sahifa oʻqiy olmagan joylar; ular haqida «unutdi» demaydi.
+        verdict: ({ cookie, kept, cacheKept, total, unknown = [] }) => {
+          const tail = unknown.length ? ` Sahifa tekshira olmaydi: ${unknown.join(', ')} — belgi u yerda qolib ketishi mumkin.` : '';
+          if (!kept.length) return `Sahifa tekshirishi mumkin boʻlgan hech bir joyda belgi saqlanmaydi.${tail}`;
+          if (cookie === 'kept' && kept.length === total) return `Belgi hamma joyda turibdi: siz hali hech narsani tozalamadingiz. Ushbu saytning cookie fayllarini odatdagidek tozalang va sahifani yangilang.${tail}`;
+          if (cookie === 'gone' && cacheKept && kept.length === 1) return `${unknown.length ? 'Sahifa tekshirishi mumkin boʻlgan cookie-fayllar va xotira omborlari tozalandi, biroq brauzer keshi bu yerda boʻlganingizni hali ham eslab turibdi.' : 'Cookie-fayllar va sayt xotirasi tozalangan boʻlsa-da, brauzer keshi bu yerga kirganingizni hali ham eslab turadi.'} Treker oʻz raqamini keshda — faylning ETag koʻrsatkichida saqlaydi va undan cookie-faylni qaytaradi. Sayt sizni unutishi uchun cookie-fayllar bilan birga uning keshdagi fayllarini ham tozalab turing.${tail}`;
+          if (cookie === 'gone') return `Cookie fayllari endi yoʻq, lekin belgi hali ham quyidagi joylarda saqlanib turibdi: ${kept.join(', ')}. Treker u yerdan sonni oʻqib olib, cookie faylini sezdirmasdan joyiga qaytargan boʻlardi — superkuki degani aynan shu.${cacheKept ? ' Sayt sizni unutishi uchun, cookie fayllari bilan birga uning keshdagi fayllarini ham tozalang.' : ''}${tail}`;
+          return `Belgi hali ham ${total} ta joydan ${kept.length} tasida saqlanib turibdi: ${kept.join(', ')}.${tail}`;
+        },
+        allGone: 'Ushbu brauzerning hech bir joyida bu sahifaning belgisi saqlanmayapti. Agar siz uni qoldirib, keyin sayt maʼlumotlarini tozalagan boʻlsangiz, barchasi unutildi: bunday tozalashda superkukining yashirinishiga joy qolmaydi.',
+        note: 'Belgi — bu tasodifiy son va u qoldirilgan vaqtdir. U brauzerda bir sutka saqlanadi va hech qayerga yuborilmaydi: cookie, har qanday cookie kabi, ushbu sayt serveriga ketadi, biroq server uni oʻqimaydi va saqlamaydi, brauzer keshida esa faqatgina boʻsh fayl — tashrif fakti qoladi. «Belgini oʻchirish» tugmasi uni keshdan tashqari hamma joydan oʻchirib tashlaydi: hech bir veb-sahifa keshni tozalay olmaydi, bu sahifa esa bir sutkadan keyin oʻsha nusxani oʻqishni toʻxtatadi.',
+        limits: 'Treker sizni anglatuvchi son bilan ham xuddi shunday ish tutadi: siz bitta joyni tozalaganingizda, u sonni boshqa joydan oʻqib oladi va qaytadan yozib qoʻyadi. Kesh orqali son faylning ETagʼidan yoki sizda uning qaysi fayllari allaqachon mavjudligiga qarab oʻqib olinadi. Bu yerda HSTS va favicon bilan bogʻliq hiylalar tekshirilmaydi: ular uchun oʻnlab subdomenlar va siz haqingizdagi maʼlumotni qayta oʻqiydigan server kerak boʻladi, ustiga-ustak brauzerlar ularning bir qismini allaqachon cheklab qoʻygan. Endilikda brauzerlar har bir saytning xotirasi va keshini alohida saqlaydi, shuning uchun bunday belgi bitta saytga sizni oʻz sahifalarida tanib olish imkonini beradi, lekin boshqa saytlarda kuzatishiga yoʻl qoʻymaydi.'
+      },
       how: 'Skriptlardan oldin server User-Agent, tillar va sarlavhalar tartibini oladi. Keyin skriptlar koʻrinmas rasm chizadi va tovushsiz ovoz ijro etadi: natija videokarta va drayverlarga bogʻliq, sizda har safar bir xil, boshqalarda boshqacha. Sayt sizni cookie siz va tarix tozalangandan keyin ham shunday taniydi.',
       danger: 'Bitta reklama tarmogʻi bor minglab saytlardagi bir xil iz profilga aylanadi: qiziqishlar, xaridlar, yoʻnalishlar, salomatlik. Profillar maʼlumot brokerlariga sotiladi, oqib chiqadi va oʻchirilmaydi.',
       action: {

@@ -206,7 +206,7 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   // Every id the modules look up exists in the markup.
   const srcText = fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js')).map(f => read(`site/src/${f}`)).join('\n');
   const ids = new Set([...srcText.matchAll(/(?:getEl|getElementById)\('([A-Za-z-]+)'\)/g)].map(m => m[1]));
-  const dynamicIds = new Set(['step-3', 'shareBtn', 'printBtn']); // rendered by the walk
+  const dynamicIds = new Set(['step-3', 'shareBtn', 'printBtn', 'supercookie']); // rendered by the walk
   for (const id of ids) {
     if (dynamicIds.has(id)) continue;
     assert.ok(html.includes(`id="${id}"`), `site/index.html has no element with id="${id}"`);
@@ -480,6 +480,7 @@ function makeBinaryResponse(size) {
   return { ok: true, status: 200, headers: makeHeaders({ 'content-length': String(size) }), json: async () => ({}), arrayBuffer: async () => Buffer.alloc(size), body: null };
 }
 
+let markFileCached = false;
 async function fetchStub(url, options = {}) {
   const target = String(url);
   fetchLog.push({ url: target, options });
@@ -494,6 +495,14 @@ async function fetchStub(url, options = {}) {
   if (target.includes('/api/scan?target=')) {
     if (!workerScan) throw new Error('Worker unreachable');
     return makeJsonResponse(workerScan);
+  }
+  // The supercookie test's empty file: only "Leave a mark" fetches it (cache: 'reload'); the page
+  // otherwise asks for it with only-if-cached, which a browser answers from its cache or not at all.
+  if (target.endsWith('/supercookie-mark.txt')) {
+    if (options.cache === 'only-if-cached') {
+      if (!markFileCached) throw new TypeError('not in the cache');
+    } else markFileCached = true;
+    return { ok: true, status: 200, headers: makeHeaders({ date: new Date().toUTCString() }) };
   }
   if (target.endsWith('/api/speedtest/ping')) return makeBinaryResponse(4);
   if (target.includes('/api/speedtest/download?size=')) return makeBinaryResponse(Number(target.split('size=')[1]));
@@ -1138,6 +1147,7 @@ const waitFor = async (cond, label) => {
   const network = await import(moduleUrl('./site/src/network.js'));
   const share = await import(moduleUrl('./site/src/share.js'));
   const { state, snapshot } = await import(moduleUrl('./site/src/state.js'));
+  const { readMarks, leaveMark, removeMark, freshMark, MARK_LIFETIME } = await import(moduleUrl('./site/src/supercookie.js'));
   const { I18N } = await import(moduleUrl('./site/src/i18n/index.js'));
 
   assert.equal(signals.detectPointerType(), 'none');
@@ -1291,6 +1301,54 @@ const waitFor = async (cond, label) => {
   assert.deepEqual(state.webrtc, { checked: true, leak: true, ips: ['10.0.0.2'] });
   assert.ok(/виден адрес: 10\.0\.0\.2/.test(stepText(6)), stepText(6));
   assert.ok(/Блокировщик рекламы/.test(stepText(4)));
+
+  // The supercookie test only read at start-up — no request, nothing written — and offers the
+  // button. In this stub there is no IndexedDB or Cache Storage, so those places are unavailable.
+  await waitFor(() => state.marks, 'the supercookie read');
+  await settle();
+  assert.deepEqual(Object.values(state.marks).map(m => m.state), ['gone', 'gone', 'unavailable', 'unavailable', 'gone']);
+  assert.ok(!fetchLog.some(entry => entry.url.endsWith('/supercookie-mark.txt') && entry.options.cache !== 'only-if-cached'), 'start-up fetches no mark file');
+  assert.ok(!localStore.has('fp_mark') && !cookieStore.has('fp_mark'), 'start-up leaves no mark');
+  assert.ok(stepEl(6).querySelector('[data-action="leave-mark"]'), 'the mark button sits in step 6');
+  assert.ok(/Тест суперкуки/.test(stepText(6)) && /Нажмите кнопку, чтобы оставить метку/.test(stepText(6)), stepText(6));
+  await app.handleMark('leave-mark');
+  await settle();
+  assert.match(cookieStore.get('fp_mark'), /^[0-9a-f]{8}$/, 'the cookie holds the mark');
+  assert.equal(JSON.parse(localStore.get('fp_mark')).id, cookieStore.get('fp_mark'), 'one mark in every place');
+  assert.ok(markFileCached, 'the empty file is in the (simulated) HTTP cache');
+  assert.deepEqual(Object.values(state.marks).map(m => m.state), ['kept', 'kept', 'unavailable', 'unavailable', 'kept']);
+  assert.ok(state.markLeft, 'the address carries #supercookie');
+  assert.ok(new RegExp(`Помнит ${cookieStore.get('fp_mark')}`).test(stepText(6)) && /Помнит визит/.test(stepText(6)) && /Недоступно/.test(stepText(6)), stepText(6));
+  assert.ok(/Метка на месте везде/.test(stepText(6)), 'nothing cleared yet');
+  assert.ok(/Страница не может проверить: IndexedDB, Cache Storage — метка может оставаться там/.test(stepText(6)), 'an unreadable place is named, never called cleared');
+  cookieStore.delete('fp_mark');
+  state.marks = await readMarks();
+  await app.render('ru');
+  await settle();
+  assert.ok(/Cookie больше нет, но метку всё ещё хранят: localStorage, Кэш браузера/.test(stepText(6)), stepText(6));
+  assert.ok(stepEl(6).querySelector('[data-action="remove-mark"]'));
+  await app.handleMark('remove-mark');
+  await settle();
+  assert.ok(!localStore.has('fp_mark') && !cookieStore.has('fp_mark'), 'the mark is removed');
+  // No page can empty the HTTP cache: the page says the cache still remembers the visit.
+  assert.deepEqual(Object.values(state.marks).map(m => m.state), ['gone', 'gone', 'unavailable', 'unavailable', 'kept']);
+  assert.ok(/Cookie и хранилища, которые страница может проверить, очищены, но кэш браузера всё ещё помнит, что вы здесь были/.test(stepText(6)), stepText(6));
+  assert.ok(stepEl(6).querySelector('[data-action="leave-mark"]'), 'only the cache keeps it: nothing left to remove, the test can start again');
+  markFileCached = false;
+  state.marks = await readMarks();
+  await app.render('ru');
+  await settle();
+  // Two places could not be read, so the page does not say "everything was forgotten": it shows
+  // the rows and says which places it cannot check.
+  assert.ok(!/забыто всё/.test(stepText(6)), 'unreadable places are not reported as cleared');
+  assert.ok(/Ни одно место, которое страница может проверить, не хранит метку\. Страница не может проверить: IndexedDB, Cache Storage/.test(stepText(6)), stepText(6));
+  assert.equal([...stepEl(6).querySelectorAll('.data-row')].filter(row => /Недоступно/.test(row.textContent)).length, 2);
+  // With every place read and none keeping the mark, everything was forgotten.
+  state.marks = Object.fromEntries(Object.keys(state.marks).map(key => [key, { state: 'gone' }]));
+  await app.render('ru');
+  await settle();
+  assert.ok(/забыто всё/.test(stepText(6)), 'a mark left from this tab and found nowhere: everything was forgotten');
+  state.markLeft = false;
 
   // The family chrome's words follow the page's language; ds/v1/chrome.js opens the menus and
   // switches the theme (its behaviour is checked where it is written, in about-me-page).
@@ -1477,9 +1535,171 @@ const waitFor = async (cond, label) => {
     // write of the page's own modules is the storage probe of signals.js, which removes its key
     // (__fp__) at once: after a whole start-up and a language switch nothing of the page's is left.
     const writers = fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js') && /\.setItem\(|document\.cookie\s*=/.test(read(`site/src/${f}`)));
-    assert.deepEqual(writers, ['signals.js'], 'only the storage probe writes');
+    assert.deepEqual(writers, ['signals.js', 'supercookie.js'], 'only the storage probe and the supercookie test write');
+    // The supercookie test writes on its button only: start-up reads.
+    const appCode = read('site/src/app.js');
+    const startProbesSource = appCode.slice(appCode.indexOf('function startProbes'), appCode.indexOf('export async function handleMark'));
+    assert.ok(startProbesSource.includes('readMarks()') && !startProbesSource.includes('leaveMark'), 'start-up only reads the mark');
+    assert.equal(appCode.match(/leaveMark\(/g).length, 1, 'one call of leaveMark, in handleMark');
+    assert.match(appCode, /action === 'leave-mark' \|\| action === 'remove-mark'\) handleMark\(action\)/, 'handleMark runs on the buttons');
     assert.match(read('site/src/signals.js'), /window\[type\]\.setItem\(x, x\);\n\s*const ok = [^\n]+\n\s*window\[type\]\.removeItem\(x\);/, 'the probe removes its key');
     assert.deepEqual([...localStore.keys()], [], 'nothing of the page\'s own stays in localStorage');
+  }
+
+  // The supercookie test against a fake browser with all five places: what is kept after each way
+  // of clearing, the day the mark lives, that reading creates nothing and asks no network, and that
+  // a browser without a place breaks nothing.
+  {
+    const later = fn => setTimeout(fn, 0);
+    const fakeBrowser = () => {
+      const jar = new Map();
+      const cookieLines = [];
+      const doc = {
+        get cookie() { return [...jar].map(([k, v]) => `${k}=${v}`).join('; '); },
+        set cookie(line) {
+          cookieLines.push(line);
+          const [pair, ...attrs] = line.split(';');
+          const [k, v] = pair.split('=');
+          if (attrs.some(a => /^max-age=0$/i.test(a.trim()))) jar.delete(k.trim()); else jar.set(k.trim(), v.trim());
+        }
+      };
+      const local = new Map();
+      const dbs = new Map();
+      const idb = {
+        open(name) {
+          const req = {};
+          later(() => {
+            const exists = dbs.has(name);
+            const stores = exists ? dbs.get(name) : new Map();
+            req.result = {
+              createObjectStore: store => stores.set(store, new Map()),
+              transaction(store) {
+                const tx = { objectStore: () => ({
+                  get(k) { const r = {}; later(() => { r.result = stores.get(store).get(k); r.onsuccess(); }); return r; },
+                  put(v, k) { stores.get(store).set(k, structuredClone(v)); later(() => tx.oncomplete()); }
+                }) };
+                return tx;
+              },
+              close() {}
+            };
+            if (!exists) {
+              let aborted = false;
+              req.transaction = { abort() { aborted = true; } };
+              req.onupgradeneeded();
+              if (aborted) { req.error = new Error('AbortError'); req.onerror(); return; }
+              dbs.set(name, stores);
+            }
+            req.onsuccess();
+          });
+          return req;
+        },
+        deleteDatabase(name) { const req = {}; later(() => { dbs.delete(name); req.onsuccess(); }); return req; }
+      };
+      const cacheStore = new Map();
+      const caches = {
+        has: async name => cacheStore.has(name),
+        open: async name => {
+          if (!cacheStore.has(name)) cacheStore.set(name, new Map());
+          const c = cacheStore.get(name);
+          return { match: async url => (c.has(url) ? new Response(c.get(url)) : undefined), put: async (url, res) => { c.set(url, await res.text()); } };
+        },
+        delete: async name => cacheStore.delete(name)
+      };
+      const httpCache = new Map();
+      const network = [];
+      const b = { jar, cookieLines, local, dbs, cacheStore, httpCache, network, now: Date.UTC(2026, 11, 15, 12) };
+      b.env = () => ({
+        doc, cookieEnabled: true,
+        local: { getItem: k => (local.has(k) ? local.get(k) : null), setItem: (k, v) => local.set(k, String(v)), removeItem: k => local.delete(k) },
+        idb, caches, Response,
+        Request: class { constructor(url, o = {}) { this.url = url; this.cache = o.cache || 'default'; } },
+        fetch: async (url, o = {}) => {
+          if (o.cache === 'only-if-cached') {
+            if (!httpCache.has(url)) throw new TypeError('not cached');
+            return { ok: true, status: 200, headers: new Headers({ date: httpCache.get(url) }) };
+          }
+          network.push([url, o.cache, o.credentials]);
+          httpCache.set(url, new Date(b.now).toUTCString());
+          return { ok: true, status: 200, headers: new Headers({ date: new Date(b.now).toUTCString() }) };
+        },
+        origin: 'https://fprint.morgunov.tech', secure: true, now: b.now
+      });
+      return b;
+    };
+    const states = marks => Object.fromEntries(Object.entries(marks).map(([k, m]) => [k, m.state]));
+    const FILE = 'https://fprint.morgunov.tech/supercookie-mark.txt';
+
+    const b = fakeBrowser();
+    assert.deepEqual(states(await readMarks(b.env())), { cookie: 'gone', localStorage: 'gone', indexedDB: 'gone', cacheStorage: 'gone', httpCache: 'gone' });
+    assert.deepEqual([b.network, b.dbs.size, b.cacheStore.size, b.local.size, b.cookieLines.length], [[], 0, 0, 0, 0], 'reading asks no network and creates nothing');
+
+    const mark = await leaveMark(b.env());
+    assert.match(mark.id, /^[0-9a-f]{8}$/);
+    assert.deepEqual(b.network, [[FILE, 'reload', 'omit']], 'one request: the empty file, without credentials');
+    assert.equal(b.cookieLines[0], `fp_mark=${mark.id}; Max-Age=86400; Path=/; SameSite=Strict; Secure`, 'the cookie lives a day');
+    let marks = await readMarks(b.env());
+    assert.deepEqual(Object.values(marks).map(m => m.state === 'kept' && m.id), [mark.id, mark.id, mark.id, mark.id, null], 'one mark in five places; the cache keeps the visit only');
+
+    // Cookies cleared: four places put the number back.
+    b.jar.clear();
+    assert.deepEqual(states(await readMarks(b.env())), { cookie: 'gone', localStorage: 'kept', indexedDB: 'kept', cacheStorage: 'kept', httpCache: 'kept' });
+    // Cookies and site data cleared, the cache kept (Chrome's and Firefox's default boxes).
+    b.local.clear(); b.dbs.clear(); b.cacheStore.clear();
+    assert.deepEqual(states(await readMarks(b.env())), { cookie: 'gone', localStorage: 'gone', indexedDB: 'gone', cacheStorage: 'gone', httpCache: 'kept' });
+
+    // A day later the page forgets on its own: older copies are removed, the cached file ignored.
+    const c = fakeBrowser();
+    await leaveMark(c.env());
+    c.jar.clear();
+    c.now += MARK_LIFETIME + 1000;
+    assert.deepEqual(states(await readMarks(c.env())), { cookie: 'gone', localStorage: 'gone', indexedDB: 'gone', cacheStorage: 'gone', httpCache: 'gone' });
+    assert.deepEqual([c.local.size, c.dbs.size, c.cacheStore.size], [0, 0, 0], 'an older mark is removed when read');
+
+    // "Remove the mark" reaches every place but the HTTP cache, and says so.
+    const d = fakeBrowser();
+    await leaveMark(d.env());
+    await removeMark(d.env());
+    assert.deepEqual(states(await readMarks(d.env())), { cookie: 'gone', localStorage: 'gone', indexedDB: 'gone', cacheStorage: 'gone', httpCache: 'kept' });
+    assert.deepEqual([d.jar.size, d.local.size, d.dbs.size, d.cacheStore.size], [0, 0, 0, 0]);
+
+    // Only our own, fresh marks count.
+    assert.equal(freshMark('{"id":"zzzz","t":1}', 1), null);
+    assert.equal(freshMark('not json', 1), null);
+    assert.deepEqual(freshMark({ id: '0123abcd', t: 5 }, 10), { id: '0123abcd', t: 5 });
+
+    // A browser without the places: nothing throws, each is "unavailable".
+    const bare = { doc: null, cookieEnabled: false, local: null, idb: undefined, caches: undefined, fetch: async () => { throw new Error('no network'); }, Request: class { constructor() { throw new TypeError('unknown cache mode'); } }, Response, origin: 'https://fprint.morgunov.tech', secure: true, now: 1 };
+    await leaveMark(bare);
+    await removeMark(bare);
+    assert.deepEqual(Object.values(await readMarks(bare)).map(m => m.state), ['unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
+
+    // A place that is there but cannot be read is "unavailable", never "gone": the page cannot say
+    // that it forgot. A database that was never made is still "gone".
+    const broken = {
+      ...bare,
+      doc: { get cookie() { throw new Error('SecurityError'); } },
+      cookieEnabled: true,
+      local: { getItem() { throw new Error('SecurityError'); } },
+      idb: { open() { const req = {}; later(() => { req.error = new Error('UnknownError'); req.onerror(); }); return req; } },
+      caches: { has: async () => { throw new Error('SecurityError'); }, open: async () => { throw new Error('SecurityError'); } }
+    };
+    assert.deepEqual(Object.values(await readMarks(broken)).map(m => m.state), ['unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
+    assert.equal((await readMarks(fakeBrowser().env())).indexedDB.state, 'gone', 'no database yet: gone, not unavailable');
+
+    // The verdict in every language, for every case the page shows; a place it could not read is
+    // named, never counted as cleared.
+    for (const lang of ['ru', 'en', 'uz']) {
+      const m = I18N[lang].steps.s6.mark;
+      for (const args of [{ cookie: 'kept', kept: ['a', 'b'], cacheKept: false, total: 2 }, { cookie: 'gone', kept: ['a'], cacheKept: true, total: 5 }, { cookie: 'unavailable', kept: ['a'], cacheKept: false, total: 4 }, { cookie: 'gone', kept: [], cacheKept: false, total: 3, unknown: ['IDB-X', 'CS-Y'] }, { cookie: 'gone', kept: ['a'], cacheKept: true, total: 4, unknown: ['IDB-X'] }]) {
+        assert.ok(m.verdict(args).length > 20 && !/undefined/.test(m.verdict(args)), `${lang}: ${JSON.stringify(args)}`);
+        if (args.unknown) assert.ok(m.verdict(args).includes(args.unknown.join(', ')), `${lang}: the unreadable places are named`);
+      }
+      assert.notEqual(m.verdict({ cookie: 'gone', kept: ['c'], cacheKept: true, total: 5 }), m.verdict({ cookie: 'gone', kept: ['c'], cacheKept: true, total: 4, unknown: ['x'] }).replace(/ [^.]*x[^.]*\.$/, ''), `${lang}: with an unreadable place the cache-only verdict does not say the storage is cleared`);
+      assert.match(m.kept('0123abcd'), /0123abcd/);
+    }
+    // The cache file is cached for a day and kept out of search.
+    assert.match(read('site/_headers'), /\/supercookie-mark\.txt\n {2}X-Robots-Tag: noindex\n {2}Cache-Control: private, max-age=86400/);
+    assert.ok(fs.existsSync(path.join(SITE, 'supercookie-mark.txt')));
   }
 
   // 404.html says the same thing in three languages, so the document stays Russian; the script

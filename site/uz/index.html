@@ -24,7 +24,7 @@
        is stored. It reads those lines, so it comes after them, and it is not deferred: the move
        happens before the Russian page is drawn. -->
   <script data-cfasync="false" src="/ds/v1/lang-init.js?v=8094fba9"></script>
-  <link rel="icon" href="/favicon.svg?v=4.4.2" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.svg?v=4.5.0" type="image/svg+xml" />
   <meta name="theme-color" content="#edeae5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
   <meta name="robots" content="index, follow" />
@@ -96,7 +96,7 @@
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=50fa198d" />
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=03b78c6e" />
   <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=998bd07f" />
-  <link rel="stylesheet" href="/assets/app.css?v=4.4.2" />
+  <link rel="stylesheet" href="/assets/app.css?v=4.5.0" />
 </head>
 <body class="v4-page">
 <!-- The family chrome of morgunov.tech (ds/v1/USAGE.md, "Service chrome"): the skip link, the bar
@@ -147,8 +147,8 @@
         <p>
           Между включением ноутбука и открытой страницей о вас узнают несколько компаний.
           Эта страница проходит путь шаг за шагом, на ваших реальных данных: всё, что ниже,
-          браузер только что отдал этому сайту. Никуда ничего не отправляется, кроме одного запроса,
-          который вы сами запускаете на шаге 3.
+          браузер только что отдал этому сайту. Никуда ничего не отправляется, кроме того,
+          что вы сами запускаете кнопками на шагах 3 и 6.
         </p>
         <details>
           <summary class="intro-more">Как страница обращается с данными</summary>
@@ -167,6 +167,9 @@
             <li>Шрифты и таблицы стилей дизайн-системы morgunov.tech — с s.morgunov.tech, сайта автора: как любой
               сервер, он видит ваш IP-адрес и браузер, но cookie не ставит и аналитику не ведёт. Об отпечатке эти
               запросы ничего не несут.</li>
+            <li>По кнопке «Оставить метку» на шаге 6 — одно случайное число на сутки в пяти местах вашего браузера,
+              чтобы показать, какие из них переживают очистку cookies. Оно никуда не отправляется: только cookie
+              с меткой, как любой cookie, уходит с запросами на сервер этого сайта, который его не читает и не хранит.</li>
           </ul>
         </details>
       </section>
@@ -175,8 +178,8 @@
         <p>
           Noutbukni ochishdan sahifa yuklanishigacha bir nechta kompaniya siz haqingizda nimadir bilib oladi.
           Bu sahifa buni qadam-baqadam, sizning haqiqiy maʼlumotlaringizda koʻrsatadi: quyidagilarning hammasi
-          brauzeringiz hozirgina shu saytga bergan maʼlumotlar. 3-qadamda oʻzingiz bosadigan bitta soʻrovdan
-          tashqari hech narsa hech qayerga yuborilmaydi.
+          brauzeringiz hozirgina shu saytga bergan maʼlumotlar.
+          3 va 6-qadamlardagi tugmalar orqali oʻzingiz ishga tushiradigan jarayonlardan tashqari hech narsa hech qayerga yuborilmaydi.
         </p>
         <details>
           <summary class="intro-more">Bu sahifa maʼlumotlar bilan qanday ishlaydi</summary>
@@ -194,6 +197,7 @@
             <li>morgunov.tech dizayn tizimining shriftlari va uslublar jadvallari muallifning oʻz sayti s.morgunov.tech dan
               keladi: har qanday server kabi u IP manzilingiz va brauzeringizni koʻradi, lekin cookie qoʻymaydi va
               analitika yuritmaydi. Bu soʻrovlar barmoq izingiz haqida hech narsa olib ketmaydi.</li>
+            <li>6-qadamdagi «Belgi qoldirish» tugmasi bosilganda, brauzeringizning beshta joyidan qaysilari cookie fayllar tozalanganidan soʻng saqlanib qolishini koʻrsatish uchun, ularga bir sutkaga bitta tasodifiy son yoziladi. U hech qayerga yuborilmaydi: faqatgina belgisi bor cookie, har qanday cookie kabi, soʻrovlar bilan birga ushbu sayt serveriga ketadi, biroq server uni oʻqimaydi va saqlamaydi.</li>
           </ul>
         </details>
       </section>
@@ -224,7 +228,7 @@
        the page's language; src/year.js sets the year from the visitor's clock (the number here is
        the fallback without JavaScript). -->
   <footer class="v4-foot">
-    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" id="buildMark" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.4.2</a></span>
+    <span>morgunov.tech / fingerprint&nbsp;· <span data-year>2026</span>&nbsp;· <a class="v4-build" id="buildMark" href="https://github.com/morgunovtech/Fingerprint/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.5.0</a></span>
     <span class="v4-foot-privacy" id="footerPrivacy">Hammasi brauzeringizda hisoblanadi</span>
   </footer>
 </div>
@@ -233,7 +237,7 @@
      origin (the page runs no script from another one) by scripts/ds-sync.mjs; ?v= is the content
      hash of the copy. -->
 <script defer src="/ds/v1/chrome.js?v=95d19695"></script>
-<script defer src="/src/year.js?v=4.4.2"></script>
-<script type="module" src="/src/app.js?v=4.4.2"></script>
+<script defer src="/src/year.js?v=4.5.0"></script>
+<script type="module" src="/src/app.js?v=4.5.0"></script>
 </body>
 </html>
