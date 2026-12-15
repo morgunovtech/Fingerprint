@@ -97,7 +97,7 @@ function startProbes() {
   ];
   // A visitor who left a mark from this tab comes back to the test after the reload, once every
   // probe has redrawn the walk (a redraw empties it for a moment and loses the scroll).
-  if (state.markLeft) Promise.allSettled(probes).then(() => getEl('supercookie')?.scrollIntoView?.({ block: 'start' }));
+  if (state.markLeft) void Promise.allSettled(probes).then(() => getEl('supercookie')?.scrollIntoView?.({ block: 'start' }));
 }
 
 /* ---- The supercookie test (step 6) ---- */
