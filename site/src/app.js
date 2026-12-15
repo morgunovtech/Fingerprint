@@ -1,15 +1,15 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION } from './config.js?v=4.5.0';
-import { getEl, esc } from './dom.js?v=4.5.0';
-import { state, snapshot } from './state.js?v=4.5.0';
-import { I18N, textsFor } from './i18n/index.js?v=4.5.0';
-import { getSnapshot } from './signals.js?v=4.5.0';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.5.0';
-import { runTrackerTests } from './trackers.js?v=4.5.0';
-import { renderWalk } from './walk.js?v=4.5.0';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.5.0';
-import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.5.0';
+import { APP_VERSION } from './config.js?v=4.5.1';
+import { getEl, esc } from './dom.js?v=4.5.1';
+import { state, snapshot } from './state.js?v=4.5.1';
+import { I18N, textsFor } from './i18n/index.js?v=4.5.1';
+import { getSnapshot } from './signals.js?v=4.5.1';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.5.1';
+import { runTrackerTests } from './trackers.js?v=4.5.1';
+import { renderWalk } from './walk.js?v=4.5.1';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.5.1';
+import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.5.1';
 
 /* ---- The family chrome ---- */
 
@@ -128,11 +128,16 @@ export async function handleMark(action) {
 }
 
 // The family footer is in the markup (index.html), so it is there without JavaScript. The script
-// only puts its privacy line into the page's language and names the release it runs; the year is
-// src/year.js's.
+// only puts its privacy line and the thanks link into the page's language and names the release it
+// runs; the year is src/year.js's.
 function renderFooter(t) {
   const privacy = getEl('footerPrivacy');
   if (privacy) privacy.textContent = t.footerPrivacy || '';
+  const thanks = getEl('footerThanks');
+  if (thanks && t.footerThanks) {
+    thanks.textContent = t.footerThanks;
+    thanks.href = t.footerThanksHref;
+  }
   const build = getEl('buildMark');
   if (build) build.textContent = `v${APP_VERSION}`;
   const note = getEl('pageNote');
