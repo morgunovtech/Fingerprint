@@ -2,6 +2,14 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.5.2 — 2026-12-15
+
+The Uzbek page says that a machine translated it, and writes the apostrophe the way the whole family does.
+
+- **A machine-translation note on `/uz/`.** Under the intro: «Sahifani rus tilidan Tilmoch mashina tarjimoni o‘girdi, shu bois noaniqliklar bo‘lishi mumkin.» — the family's words, as on Good Pass and s.morgunov.tech/uz/privacy. `/` and `/en/` keep the line in their own words but hidden; switching the language in place shows it in Uzbek only (`render` in `site/src/app.js`). The words are `machineNote` in `site/src/i18n/<lang>.js`; `scripts/locales.mjs` has a body rule for it, and `/en/` and `/uz/` are rebuilt.
+- **One apostrophe.** The language menu read «Oʻzbekcha» with U+02BB; it now reads «O‘zbekcha», as the family writes it: o‘ and g‘ with U+2018, every other glottal stop with U+2019 (`apostrophes()` in the kit's `tilmoch.mjs`). The same in every Uzbek string — 195 apostrophes in `site/src/i18n/uz.js` (ʻ and ʼ), the three country names in `site/src/device.js` and the 404 page's language label (`site/src/lang-404.js`). `selftest.js` refuses ʻ and ʼ in every file of the page, built pages included.
+- Version 4.5.2 in the page, the Worker and the asset addresses; the Worker's code is unchanged.
+
 ## 4.5.1 — 2026-12-15
 
 The footer has the family's «say thanks or report a bug» link, as every page of morgunov.tech now does.

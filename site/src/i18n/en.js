@@ -1,5 +1,5 @@
 // English strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.5.1';
+import { CANONICAL_URL } from '../config.js?v=4.5.2';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -247,6 +247,7 @@ export default {
   units: { gb: 'GB', yes: 'yes', no: 'no' },
   // The privacy line of the family footer. The footer itself is in the markup (index.html): name ·
   // year · the build mark on the left, this line on the right.
+  machineNote: 'This page was machine-translated from Russian by Tilmoch, so it may contain inaccuracies.',
   footerPrivacy: 'Everything is computed in your browser',
   footerThanks: 'Say thanks or report a bug',
   footerThanksHref: 'https://s.morgunov.tech/en/thanks',

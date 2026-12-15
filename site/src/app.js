@@ -1,15 +1,15 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION } from './config.js?v=4.5.1';
-import { getEl, esc } from './dom.js?v=4.5.1';
-import { state, snapshot } from './state.js?v=4.5.1';
-import { I18N, textsFor } from './i18n/index.js?v=4.5.1';
-import { getSnapshot } from './signals.js?v=4.5.1';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.5.1';
-import { runTrackerTests } from './trackers.js?v=4.5.1';
-import { renderWalk } from './walk.js?v=4.5.1';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.5.1';
-import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.5.1';
+import { APP_VERSION } from './config.js?v=4.5.2';
+import { getEl, esc } from './dom.js?v=4.5.2';
+import { state, snapshot } from './state.js?v=4.5.2';
+import { I18N, textsFor } from './i18n/index.js?v=4.5.2';
+import { getSnapshot } from './signals.js?v=4.5.2';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.5.2';
+import { runTrackerTests } from './trackers.js?v=4.5.2';
+import { renderWalk } from './walk.js?v=4.5.2';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.5.2';
+import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.5.2';
 
 /* ---- The family chrome ---- */
 
@@ -169,6 +169,13 @@ export async function render(lang) {
   if (introTitleEl) introTitleEl.textContent = t.introTitle || '';
   const introTextEl = getEl('introText');
   if (introTextEl) introTextEl.innerHTML = t.introRichHtml || '';
+  // The Uzbek words are Tilmoch's machine translation, and the page says so under the intro; the
+  // line is there in every language (scripts/locales.mjs), shown in Uzbek only.
+  const machineNote = getEl('machine-note');
+  if (machineNote) {
+    machineNote.textContent = t.machineNote || '';
+    machineNote.hidden = state.lang !== 'uz';
+  }
   const detailTitle = getEl('detailTitle');
   if (detailTitle) detailTitle.textContent = t.details.title;
   renderFooter(t);

@@ -365,7 +365,7 @@ const availableFonts = new Set(['Arial', 'Roboto', 'Times New Roman']);
 // The elements of site/index.html by id, with the menus' buttons.
 const elements = new Map();
 for (const [, tag, id] of html.matchAll(/<([a-z0-9]+)\b[^>]*\bid="([A-Za-z-]+)"/g)) elements.set(id, new Element(tag, id));
-const introSource = html.match(/<div id="introText"[^>]*>([\s\S]*?)<\/div>\n  <\/section>/)[1];
+const introSource = html.match(/<div id="introText"[^>]*>([\s\S]*?)<\/div>\n {4}<!-- Shown on \/uz\/ only/)[1];
 elements.get('introText')._innerHTML = introSource;
 for (const [menuId, attr, values] of [['lang-menu', 'lang', ['ru', 'en', 'uz']], ['theme-menu', 'themeValue', ['light', 'dark', 'auto', 'high-contrast']]]) {
   for (const value of values) {
@@ -707,7 +707,7 @@ const waitFor = async (cond, label) => {
       assert.equal(full.slice(0, full.indexOf('</head>')).replace(/^(<!DOCTYPE html>\n)<!--[^\n]*-->\n/, '$1'), pageHead, `${where}: the head of the built page`);
       // The body: the words are the strings the page's script sets after load (site/src/i18n/<lang>.js).
       // The page's own rules are the body's only: alone, they find every part and leave the head as it is.
-      const bodyOnly = rewrite(html, bodyRules(I18N[lang]));
+      const bodyOnly = rewrite(html, bodyRules(I18N[lang], lang));
       assert.deepEqual(bodyOnly.missing, [], `${where}: scripts/locales.mjs could not find these parts of the body in site/index.html`);
       assert.equal(bodyOnly.html.slice(0, bodyOnly.html.indexOf('</head>')), head, `${where}: the page's own rules do not touch the head`);
       assert.ok(full.includes(`<h1 id="introTitle" class="intro-title">${I18N[lang].introTitle}</h1>`), `${where}: the heading`);
@@ -716,6 +716,8 @@ const waitFor = async (cond, label) => {
       assert.ok(full.includes(`<span id="langCode">${lang.toUpperCase()}</span>`), `${where}: the language button says ${lang.toUpperCase()}`);
       assert.ok(full.includes(`id="theme-toggle" aria-label="${I18N[lang].chrome.changeTheme}"`), `${where}: the theme button`);
       assert.ok(full.includes(`<span class="v4-foot-privacy" id="footerPrivacy">${I18N[lang].footerPrivacy}</span>`), `${where}: the privacy line of the footer`);
+      // The note that a machine translated the page: in its words on every page, shown on /uz/ only.
+      assert.ok(full.includes(`<p class="machine-note" id="machine-note"${lang === 'uz' ? '' : ' hidden'}>${I18N[lang].machineNote}</p>`), `${where}: the machine-translation note, ${lang === 'uz' ? 'shown' : 'hidden'}`);
       // One item of the menu is checked: the page's own.
       assert.deepEqual([...full.matchAll(/role="menuitemradio" aria-checked="true" href="([^"]+)" hreflang="([a-z]+)"/g)].map(m => m.slice(1)), [[`/${lang}/`, lang]]);
       for (const [value, label] of Object.entries(I18N[lang].theme.modes)) assert.ok(full.includes(`data-theme-value="${value}" aria-checked="false">${label}</button>`), `theme ${value}`);
@@ -725,7 +727,7 @@ const waitFor = async (cond, label) => {
       const visible = full.replace(/<template lang="ru">[\s\S]*?<\/template>/, '').replace(/<!--[\s\S]*?-->/g, '');
       const russianLines = visible.split('\n').filter(line => /[Ѐ-ӿ]/.test(line)).map(line => line.trim());
       assert.deepEqual(russianLines, ['"name": "Семён Моргунов",', '<a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/" hreflang="ru" lang="ru" data-lang="ru">Русский</a>'], russianLines.join('\n'));
-      const introBlock = full.match(/<div id="introText"[^>]*>([\s\S]*?)<\/div>\n  <\/section>/)[1];
+      const introBlock = full.match(/<div id="introText"[^>]*>([\s\S]*?)<\/div>\n {4}<!-- Shown on \/uz\/ only/)[1];
       assert.ok(introBlock.endsWith(I18N[lang].introRichHtml), `${where}: the intro of the language is the visible one`);
       if (lang === 'en') enIntroBlock = introBlock;
     }
@@ -1151,6 +1153,21 @@ const waitFor = async (cond, label) => {
   const { state, snapshot } = await import(moduleUrl('./site/src/state.js'));
   const { readMarks, leaveMark, removeMark, freshMark, MARK_LIFETIME } = await import(moduleUrl('./site/src/supercookie.js'));
   const { I18N } = await import(moduleUrl('./site/src/i18n/index.js'));
+  // The machine-translation note: hidden in the Russian markup, in the family's words in Uzbek.
+  assert.ok(html.includes(`<p class="machine-note" id="machine-note" hidden>${I18N.ru.machineNote}</p>`), 'the note is in site/index.html, hidden');
+  assert.equal(I18N.uz.machineNote, 'Sahifani rus tilidan Tilmoch mashina tarjimoni o‘girdi, shu bois noaniqliklar bo‘lishi mumkin.', 'the family\'s words for the note');
+  // One Uzbek apostrophe across the family (about-me-page, kit/v1/tilmoch.mjs, apostrophes()): o‘ g‘
+  // with U+2018, every other glottal stop with U+2019 — never ʻ U+02BB or ʼ U+02BC, which IBM Plex
+  // draws wide, so a page with both reads as two hands. Every file of the page, the built ones too.
+  for (const file of ['site/index.html', 'site/404.html', 'site/en/index.html', 'site/uz/index.html', 'site/llms.txt', 'site/llms-full.txt', ...fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js')).map(f => `site/src/${f}`), ...fs.readdirSync(path.join(SITE, 'src/i18n')).map(f => `site/src/i18n/${f}`)]) {
+    assert.ok(!/[\u02bb\u02bc]/u.test(read(file)), `${file}: no ʻ or ʼ in Uzbek, the family writes ‘ and ’`);
+  }
+  {
+    const words = JSON.stringify(I18N.uz);
+    assert.ok(!/(?:[og]|(?<!\p{Lu})[OG])\u2019(?=\p{L})/u.test(words), 'uz: o‘ and g‘ take U+2018');
+    assert.ok(!/(?![oOgG])\p{L}\u2018(?=\p{L})/u.test(words), 'uz: every other glottal stop takes U+2019');
+  }
+  assert.ok(html.includes('hreflang="uz" lang="uz" data-lang="uz">O‘zbekcha</a>'), 'the menu reads O‘zbekcha');
 
   assert.equal(signals.detectPointerType(), 'none');
   assert.deepEqual(signals.getLanguages(), ['ru-RU', 'en-US']);
@@ -1425,8 +1442,10 @@ const waitFor = async (cond, label) => {
   await settle();
   assert.equal(documentElement.lang, 'uz');
   assert.equal(langCodeEl.textContent, 'UZ');
-  assert.equal(langToggleEl.getAttribute('aria-label'), 'UZ — tilni oʻzgartirish');
-  assert.deepEqual(themeOptions.map(b => b.textContent), ['Yorugʻ', 'Qorongʻi', 'Avto', 'Yuqori kontrast']);
+  assert.equal(langToggleEl.getAttribute('aria-label'), 'UZ — tilni o‘zgartirish');
+  assert.deepEqual(themeOptions.map(b => b.textContent), ['Yorug‘', 'Qorong‘i', 'Avto', 'Yuqori kontrast']);
+  assert.equal(elements.get('machine-note').hidden, false, 'uz: the machine-translation note is shown');
+  assert.equal(elements.get('machine-note').textContent, I18N.uz.machineNote);
   assert.equal(titles()[0], 'Siz noutbukni ochdingiz');
 
   // For the page's own modules the address names the language and nothing else does: not a
@@ -1726,7 +1745,7 @@ const waitFor = async (cond, label) => {
     };
     assert.deepEqual(run('/nope'), ['ru', 'RU', 'ru', 'RU — сменить язык', 'true false false']);
     assert.deepEqual(run('/en/nope'), ['ru', 'EN', 'en', 'EN — change language', 'false true false']);
-    assert.deepEqual(run('/uz/nope/deeper'), ['ru', 'UZ', 'uz', 'UZ — tilni oʻzgartirish', 'false false true']);
+    assert.deepEqual(run('/uz/nope/deeper'), ['ru', 'UZ', 'uz', 'UZ — tilni o‘zgartirish', 'false false true']);
     assert.deepEqual(run('/english'), ['ru', 'RU', 'ru', 'RU — сменить язык', 'true false false']);
     const source = read('site/src/lang-404.js');
     for (const gone of ['localStorage', 'navigator', 'location.href', 'location.replace', 'documentElement']) assert.ok(!source.includes(gone), `lang-404.js: ${gone}`);
