@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 coverage/
 .shots/
+# The Tilmoch key, if it is ever kept here: scripts/tilmoch.mjs reads TILMOCH_API_KEY from .dev.vars
+.dev.vars

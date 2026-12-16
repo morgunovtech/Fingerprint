@@ -121,13 +121,20 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
     assert.ok(yearLines.join('\n').includes("document.querySelectorAll('[data-year]')"), 'year.js finds the marks by data-year');
   }
   // The script only puts the privacy line into the page's language: a plain string in each file.
-  for (const lang of ['ru', 'en', 'uz']) {
-    const source = read(`site/src/i18n/${lang}.js`);
-    assert.match(source, /\n  footerPrivacy: '[^'\\]+',\n/, `${lang}: the footer's privacy line`);
-    assert.match(source, /\n  footerThanks: '[^'\\]+',\n  footerThanksHref: 'https:\/\/s\.morgunov\.tech\/(en\/)?thanks',\n/, `${lang}: the footer's thanks link`);
-    assert.ok(!/\n  footer:/.test(source) && !/\b20\d\d\b/.test(source.match(/\n  footerPrivacy: [^\n]+/)[0]), `${lang}: no footer markup and no year in the strings`);
+  // English is a module written by hand; Russian and Uzbek are JSON (i18n/ru.json, i18n/uz.json).
+  {
+    const source = read('site/src/i18n/en.js');
+    assert.match(source, /\n  footerPrivacy: '[^'\\]+',\n/, "en: the footer's privacy line");
+    assert.match(source, /\n  footerThanks: '[^'\\]+',\n  footerThanksHref: 'https:\/\/s\.morgunov\.tech\/en\/thanks',\n/, "en: the footer's thanks link");
+    assert.ok(!/\n  footer:/.test(source) && !/\b20\d\d\b/.test(source.match(/\n  footerPrivacy: [^\n]+/)[0]), 'en: no footer markup and no year in the strings');
   }
-  assert.ok(read('site/src/i18n/ru.js').includes("\n  footerPrivacy: 'Всё считается в вашем браузере',\n"), 'the Russian privacy line is the one in the markup');
+  for (const lang of ['ru', 'uz']) {
+    const words = JSON.parse(read(`i18n/${lang}.json`));
+    assert.ok(typeof words.footerPrivacy === 'string' && !/\b20\d\d\b/.test(words.footerPrivacy), `${lang}: the footer's privacy line, a plain string with no year`);
+    assert.ok(typeof words.footerThanks === 'string' && words.footerThanksHref === 'https://s.morgunov.tech/thanks', `${lang}: the footer's thanks link`);
+    assert.ok(!('footer' in words), `${lang}: no footer markup in the strings`);
+  }
+  assert.equal(JSON.parse(read('i18n/ru.json')).footerPrivacy, 'Всё считается в вашем браузере', 'the Russian privacy line is the one in the markup');
   for (const gone of ['changelogModal', 'versionBtn', 'footer-note']) assert.ok(!html.includes(gone) && !notFound.includes(gone), gone);
   assert.ok(!fs.existsSync(path.join(SITE, 'src/changelog.js')), 'the page keeps no changelog of its own');
   const appCss = read('site/assets/app.css');
@@ -150,7 +157,7 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
     for (const pattern of [/border-radius/, /box-shadow/, /gradient\(/, /font-weight:\s*[789]00/, /\bforce-(light|dark|contrast)\b/]) assert.ok(!pattern.test(text), `${file}: ${pattern.source}`);
   }
   const emoji = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u;
-  for (const file of ['site/index.html', 'site/404.html', 'site/assets/app.css', ...fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js')).map(f => `site/src/${f}`), 'site/src/i18n/ru.js', 'site/src/i18n/en.js', 'site/src/i18n/uz.js']) {
+  for (const file of ['site/index.html', 'site/404.html', 'site/assets/app.css', ...fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js')).map(f => `site/src/${f}`), ...fs.readdirSync(path.join(SITE, 'src/i18n')).map(f => `site/src/i18n/${f}`), 'i18n/ru.json', 'i18n/uz.json', 'scripts/uz/strings.json']) {
     assert.ok(!emoji.test(read(file)), `${file}: no emoji`);
   }
   assert.ok(!/fromCodePoint\(0x1F1E6/.test(read('site/src/device.js')), 'device.js builds no flag');
@@ -1222,7 +1229,7 @@ const waitFor = async (cond, label) => {
   // One Uzbek apostrophe across the family (about-me-page, kit/v1/tilmoch.mjs, apostrophes()): o‘ g‘
   // with U+2018, every other glottal stop with U+2019 — never ʻ U+02BB or ʼ U+02BC, which IBM Plex
   // draws wide, so a page with both reads as two hands. Every file of the page, the built ones too.
-  for (const file of ['site/index.html', 'site/404.html', 'site/en/index.html', 'site/uz/index.html', 'site/llms.txt', 'site/llms-full.txt', ...fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js')).map(f => `site/src/${f}`), ...fs.readdirSync(path.join(SITE, 'src/i18n')).map(f => `site/src/i18n/${f}`)]) {
+  for (const file of ['site/index.html', 'site/404.html', 'site/en/index.html', 'site/uz/index.html', 'site/llms.txt', 'site/llms-full.txt', ...fs.readdirSync(path.join(SITE, 'src')).filter(f => f.endsWith('.js')).map(f => `site/src/${f}`), ...fs.readdirSync(path.join(SITE, 'src/i18n')).map(f => `site/src/i18n/${f}`), 'i18n/uz.json', 'scripts/uz/strings.json']) {
     assert.ok(!/[\u02bb\u02bc]/u.test(read(file)), `${file}: no ʻ or ʼ in Uzbek, the family writes ‘ and ’`);
   }
   {
@@ -1281,6 +1288,44 @@ const waitFor = async (cond, label) => {
   assert.equal(fromFallback.details.country_calling_code, '+998');
   assert.ok(publicIpCalls(logStart).some(url => url.startsWith('https://ipapi.co')));
   assert.equal(share.resolveShareUrl(), 'https://example.com/fingerprint');
+
+  // Russian and Uzbek come from JSON. i18n/ru.json is written by hand; i18n/uz.json is the build of
+  // the family's tilmoch.mjs from it and the translation memory (what `tilmoch.mjs --check` says in
+  // CI); the modules the page imports are the build of the JSON (`strings.mjs --check`).
+  {
+    const tilmoch = await import(moduleUrl('./scripts/tilmoch.mjs'));
+    const { staleModules } = await import(moduleUrl('./scripts/strings.mjs'));
+    const { TEMPLATES, fill } = await import(moduleUrl('./site/src/i18n/dictionary.js'));
+    const manifest = JSON.parse(read('ds.json'));
+    assert.deepEqual(manifest.translate, [{ from: 'i18n/ru.json', to: 'i18n/uz.json', memory: 'scripts/uz/strings.json' }], 'ds.json: the Uzbek of the page is the kit tool\'s');
+    const ru = JSON.parse(read('i18n/ru.json'));
+    const memory = JSON.parse(read('scripts/uz/strings.json'));
+    const built = tilmoch.buildDictionary(ru, memory);
+    assert.deepEqual([...built.missing], [], 'every Russian string has its Uzbek in the memory: run node scripts/tilmoch.mjs --translate');
+    assert.equal(tilmoch.writeJson(built.uz), read('i18n/uz.json'), 'i18n/uz.json is the build: run node scripts/tilmoch.mjs --write');
+    assert.deepEqual(staleModules(__dirname), [], 'run node scripts/strings.mjs --write');
+    // A template names only its own arguments, in Russian and in Uzbek alike, and they come back filled.
+    for (const [where, spec] of Object.entries(TEMPLATES)) {
+      const names = Array.isArray(spec) ? spec : spec.object;
+      for (const [lang, words] of [['ru', ru], ['uz', JSON.parse(read('i18n/uz.json'))]]) {
+        const template = where.split('.').reduce((node, key) => node[key], words);
+        assert.deepEqual([...template.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort(), [...names].sort(), `${lang} ${where}: the placeholders are its arguments`);
+      }
+      const fn = where.split('.').reduce((node, key) => node[key], I18N.uz);
+      const values = Object.fromEntries(names.map(name => [name, `<${name}>`]));
+      const text = Array.isArray(spec) ? fn(...names.map(name => values[name])) : fn(values);
+      assert.ok(!/[{}]/.test(text) && names.every(name => text.includes(`<${name}>`)), `uz ${where}: every argument filled`);
+    }
+    assert.equal(fill('Шаг {n} из {total} {x}', { n: 3, total: 6 }), 'Шаг 3 из 6 {x}');
+    assert.equal(I18N.ru.stepLabel(2), 'Шаг 2 из 6');
+    assert.equal(I18N.ru.rows.mismatch('5.6.7.8', 'Europe/Moscow'), 'по IP 5.6.7.8, на устройстве Europe/Moscow');
+    assert.equal(I18N.ru.summary.share.text({ device: 'Mac', parties: 'Apple', url: 'u' }), 'Пока я открывал один сайт с Mac, обо мне узнали: Apple. Проверьте себя за минуту: u');
+    // Everything with a Russian letter is in i18n/ru.json or one of the hand-written functions of
+    // ru.js: no plain Russian string left in the module, where Tilmoch would never see it.
+    const moduleText = read('site/src/i18n/ru.js').replace(/^\s*\/\/.*$/gm, '');
+    const bare = [...moduleText.matchAll(/^\s+[\w']+: '([^']*[Ѐ-ӿ][^']*)'/gm)].map(m => m[1]);
+    assert.deepEqual(bare, [], 'a plain Russian string belongs in i18n/ru.json');
+  }
 
   // The same keys in every language, all the way down (functions compared by arity).
   const walk = (obj, prefix = '') => Object.entries(obj).flatMap(([k, v]) => {
