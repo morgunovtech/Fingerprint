@@ -5,13 +5,14 @@
     "ds/v1/chrome.js": "95d19695",
     "ds/v1/theme-init.js": "c4e64a6b",
     "ds/v1/lang-init.js": "8094fba9",
-    "ds/v1/USAGE.md": "4972dece",
+    "ds/v1/USAGE.md": "641b7850",
     "kit/v1/ds-sync.mjs": "0207a5d9",
     "kit/v1/ds-lint.mjs": "ef72216e",
     "kit/v1/chrome-check.mjs": "c233aff4",
     "kit/v1/edge.js": "51a37059",
     "kit/v1/shots.mjs": "da0be421",
-    "kit/v1/locale-pages.mjs": "289e087d"
+    "kit/v1/locale-pages.mjs": "289e087d",
+    "kit/v1/tilmoch.mjs": "3737d092"
   },
   "paths": {
     "ds/v1/USAGE.md": "scripts/ds/USAGE.md",
@@ -20,7 +21,8 @@
     "kit/v1/chrome-check.mjs": "scripts/chrome-check.mjs",
     "kit/v1/edge.js": "functions/_lib/edge.js",
     "kit/v1/shots.mjs": "scripts/shots.mjs",
-    "kit/v1/locale-pages.mjs": "scripts/locale-pages.mjs"
+    "kit/v1/locale-pages.mjs": "scripts/locale-pages.mjs",
+    "kit/v1/tilmoch.mjs": "scripts/tilmoch.mjs"
   },
   "links": {
     "ds/v1/fonts.css": "499be680",
@@ -38,6 +40,13 @@
     "page": "site/index.html",
     "words": "scripts/locales.mjs"
   },
+  "translate": [
+    {
+      "from": "i18n/ru.json",
+      "to": "i18n/uz.json",
+      "memory": "scripts/uz/strings.json"
+    }
+  ],
   "lint": {
     "css": [
       "site/assets/app.css"

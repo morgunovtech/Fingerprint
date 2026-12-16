@@ -2,6 +2,17 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.7.2 — 2026-12-16
+
+The Uzbek of the page is now built by the family's Tilmoch tool, as Good Pass's is: a new Russian string gets its Uzbek from Tilmoch, and nothing already there changes without review. For a visitor, five Uzbek lines no longer break between a number and its suffix.
+
+- **Russian and Uzbek are JSON.** The plain strings of `site/src/i18n/ru.js` and `uz.js` (250 Russian strings, 12,941 characters) and the 16 functions that only filled in a value — «Шаг {n} из 6», «по IP {ip}, на устройстве {local}», the share text and the like, now templates with `{placeholders}` — moved to `i18n/ru.json` and `i18n/uz.json`. `site/src/i18n/dictionary.js` turns each template back into a function with the same arguments, so the modules that use the strings are unchanged. The seven functions with grammar or branches of their own (the plural of fonts, the system line of step 2, the verdicts of the supercookie, the blocker and the three leak tests), the Uzbek intro and the page's address stay written by hand in `ru.js` and `uz.js`. English stays a module written by hand.
+- **`i18n/uz.json` is the build of the kit's `scripts/tilmoch.mjs`** (about-me-page `kit/v1/tilmoch.mjs`, pinned by `ds-sync --write`; the `translate` key of `ds.json`) from `i18n/ru.json` and the translation memory `scripts/uz/strings.json`. The memory starts as the Uzbek the page had — Tilmoch's of 4.7.0 with the hand corrections listed there — so Tilmoch was asked for nothing: 0 characters sent. From now on `tilmoch.mjs --translate` asks only for a Russian string the memory lacks, and a correction goes into the memory. Every Uzbek string came out as it was but five: «3-qadam», «4-qadam» and «6-qadam» — in «visible after the check at step 3», the «nobody yet» note, the action of step 1, the provider line of the sum and the pending line of the raw data — now hold the number to its suffix with a non-breaking hyphen (U+2011), the kit's rule for every Uzbek dictionary.
+- **The page imports modules, not JSON.** Browsers before 2024–2025 cannot import JSON, so `scripts/strings.mjs` builds `site/src/i18n/ru.strings.js` and `uz.strings.js` from the JSON, and they are committed, like the pages of `/en/` and `/uz/`.
+- **CI runs `tilmoch.mjs --check` and `strings.mjs --check`.** `selftest.js` checks the same, that every template names exactly its arguments in both languages and is filled, that no plain Russian string is left in `ru.js`, and that the JSON and the memory keep the family's apostrophes (no ʻ or ʼ).
+- The family layer at about-me-page v4.24.1 (`scripts/ds/USAGE.md` lists `tilmoch.mjs`).
+- Version 4.7.2 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.7.2`). The Worker's code is unchanged; `/api/health` keeps saying 4.6.0 until the owner deploys it.
+
 ## 4.7.1 — 2026-12-15
 
 The page no longer stays empty when the browser leaves one of its questions unanswered.

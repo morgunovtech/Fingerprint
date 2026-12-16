@@ -37,6 +37,11 @@ jobs:
       # site/en/index.html and site/uz/index.html are what the tool builds today from site/index.html
       # and scripts/locales.mjs: a change of the page or of a word without --write fails here.
       - run: node scripts/locale-pages.mjs --check
+      # i18n/uz.json is what the family's scripts/tilmoch.mjs builds from i18n/ru.json and the
+      # translation memory scripts/uz/strings.json (offline, no key), and the modules the page imports
+      # (site/src/i18n/{ru,uz}.strings.js) are what scripts/strings.mjs builds from the JSON.
+      - run: node scripts/tilmoch.mjs --check
+      - run: node scripts/strings.mjs --check
       # Imports the page's modules (site/src/*.js) and the Worker's into Node with stub browser APIs.
       # c8 (a development dependency of worker/) records the coverage V8 collects while the
       # self-test runs and writes coverage/lcov.info for SonarCloud; the test itself is unchanged.
