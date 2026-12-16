@@ -1309,7 +1309,7 @@ const waitFor = async (cond, label) => {
       const names = Array.isArray(spec) ? spec : spec.object;
       for (const [lang, words] of [['ru', ru], ['uz', JSON.parse(read('i18n/uz.json'))]]) {
         const template = where.split('.').reduce((node, key) => node[key], words);
-        assert.deepEqual([...template.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort(), [...names].sort(), `${lang} ${where}: the placeholders are its arguments`);
+        assert.deepEqual([...template.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort((a, b) => a.localeCompare(b)), [...names].sort((a, b) => a.localeCompare(b)), `${lang} ${where}: the placeholders are its arguments`);
       }
       const fn = where.split('.').reduce((node, key) => node[key], I18N.uz);
       const values = Object.fromEntries(names.map(name => [name, `<${name}>`]));
@@ -1318,12 +1318,13 @@ const waitFor = async (cond, label) => {
     }
     assert.equal(fill('Шаг {n} из {total} {x}', { n: 3, total: 6 }), 'Шаг 3 из 6 {x}');
     assert.equal(I18N.ru.stepLabel(2), 'Шаг 2 из 6');
-    assert.equal(I18N.ru.rows.mismatch('5.6.7.8', 'Europe/Moscow'), 'по IP 5.6.7.8, на устройстве Europe/Moscow');
+    assert.equal(I18N.ru.rows.mismatch('Europe/Berlin', 'Europe/Moscow'), 'по IP Europe/Berlin, на устройстве Europe/Moscow');
     assert.equal(I18N.ru.summary.share.text({ device: 'Mac', parties: 'Apple', url: 'u' }), 'Пока я открывал один сайт с Mac, обо мне узнали: Apple. Проверьте себя за минуту: u');
     // Everything with a Russian letter is in i18n/ru.json or one of the hand-written functions of
     // ru.js: no plain Russian string left in the module, where Tilmoch would never see it.
-    const moduleText = read('site/src/i18n/ru.js').replace(/^\s*\/\/.*$/gm, '');
-    const bare = [...moduleText.matchAll(/^\s+[\w']+: '([^']*[Ѐ-ӿ][^']*)'/gm)].map(m => m[1]);
+    // Line by line, comments aside: a key whose value is a quoted string with a Cyrillic letter.
+    const bare = read('site/src/i18n/ru.js').split('\n').map(line => line.trim())
+      .filter(line => !line.startsWith('//') && /^[\w']+: '/.test(line) && /[\u0400-\u04ff]/.test(line.slice(line.indexOf("'", line.indexOf(':')))));
     assert.deepEqual(bare, [], 'a plain Russian string belongs in i18n/ru.json');
   }
 

@@ -114,7 +114,8 @@ For your own copy: create a KV namespace (`npx wrangler kv namespace create CACH
 - Monitoring: TofsDevOps, the owner's own bot, watches fprint.morgunov.tech. It is configured in the bot, not in this repository. Teardown: remove the site there.
 - SonarQube Cloud: the GitHub App on this repository and the project `morgunovtech_Fingerprint` (analysed from CI: settings in `sonar-project.properties`, a SonarQube Cloud token in the Actions secret `SONAR_TOKEN`; Automatic Analysis is off). Teardown: delete the project on sonarcloud.io, revoke the token (sonarcloud.io → My Account → Security), delete the secret (`gh secret delete SONAR_TOKEN -R morgunovtech/Fingerprint`) and remove the repository from the app's installation.
 - On GitHub: branch protection on `main` with the required checks `selftest · worker` and `secrets`, «Allow auto-merge» for the Dependabot workflow, Dependabot itself.
-- No API keys anywhere: ipquery.io, ipinfo.io, Google DNS and crt.sh are used without a key.
+- No API keys in the service: ipquery.io, ipinfo.io, Google DNS and crt.sh are used without a key.
+- The Uzbek translation uses Tilmoch (tahrirchi.uz) with the owner's paid key `TILMOCH_API_KEY`, the one the whole morgunov.tech family shares (kept in about-me-page's `.dev.vars`). It is a tool of the maintainer, not of the page: only `node scripts/tilmoch.mjs --translate` sends it, from the maintainer's machine, when a Russian string has no Uzbek in the memory yet; CI and `--check`/`--write` work offline without it, and it is never in this repository, a log or a secret of its Actions. This repository creates nothing at Tilmoch. Teardown: nothing here; the key is revoked in the Tilmoch account if the family drops it.
 
 ---
 Built by [Semyon Morgunov](https://s.morgunov.tech) with Claude Code as pair programmer.

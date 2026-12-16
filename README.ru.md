@@ -114,7 +114,8 @@ node scripts/shots.mjs
 - Мониторинг: за fprint.morgunov.tech следит TofsDevOps — собственный бот владельца. Настраивается в боте, не в этом репозитории. Снести: удалить сайт там.
 - SonarQube Cloud: приложение GitHub на этом репозитории и проект `morgunovtech_Fingerprint` (анализ из CI: настройки в `sonar-project.properties`, токен SonarQube Cloud — в секрете Actions `SONAR_TOKEN`; Automatic Analysis выключен). Снести: удалить проект на sonarcloud.io, отозвать токен (sonarcloud.io → My Account → Security), удалить секрет (`gh secret delete SONAR_TOKEN -R morgunovtech/Fingerprint`) и убрать репозиторий из установки приложения.
 - На GitHub: защита ветки `main` с обязательными проверками `selftest · worker` и `secrets`, «Allow auto-merge» для workflow Dependabot, сам Dependabot.
-- Ключей API нигде нет: ipquery.io, ipinfo.io, Google DNS и crt.sh работают без ключа.
+- Ключей API у сервиса нет: ipquery.io, ipinfo.io, Google DNS и crt.sh работают без ключа.
+- Узбекский перевод делает Tilmoch (tahrirchi.uz) с платным ключом владельца `TILMOCH_API_KEY` — одним на всю семью morgunov.tech (лежит в `.dev.vars` about-me-page). Это инструмент сопровождающего, а не страницы: его отправляет только `node scripts/tilmoch.mjs --translate` с машины сопровождающего, когда у русской строки ещё нет узбекского в памяти; CI и `--check`/`--write` работают офлайн без ключа, а сам ключ никогда не попадает в этот репозиторий, лог или секреты его Actions. В Tilmoch этот репозиторий ничего не создаёт. Снести: здесь нечего; ключ отзывается в кабинете Tilmoch, если семья от него откажется.
 
 ---
 Сделано [Семёном Моргуновым](https://s.morgunov.tech) в паре с Claude Code.
