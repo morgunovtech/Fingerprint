@@ -3,9 +3,9 @@
 // which the page imports as ru.strings.js (scripts/strings.mjs). Here are only the functions with
 // grammar or branches of their own, and the page's address. The Russian intro lives in the markup
 // (#introText); app.js reads it from there. Keys are the same in ru, en and uz; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.7.2';
-import strings from './ru.strings.js?v=4.7.2';
-import { dictionary } from './dictionary.js?v=4.7.2';
+import { CANONICAL_URL } from '../config.js?v=4.7.3';
+import strings from './ru.strings.js?v=4.7.3';
+import { dictionary } from './dictionary.js?v=4.7.3';
 
 export default dictionary(strings, {
   rows: {
