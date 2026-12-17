@@ -4,9 +4,9 @@
 // Here are only what is written by hand: the functions with grammar or branches of their own, the
 // intro (Tilmoch's words of 4.7.0, element by element) and the page's address. Keys are the same in
 // ru, en and uz; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.7.2';
-import strings from './uz.strings.js?v=4.7.2';
-import { dictionary } from './dictionary.js?v=4.7.2';
+import { CANONICAL_URL } from '../config.js?v=4.7.3';
+import strings from './uz.strings.js?v=4.7.3';
+import { dictionary } from './dictionary.js?v=4.7.3';
 
 export default dictionary(strings, {
   introRichHtml: /* html */`

@@ -2,6 +2,13 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.7.3 — 2026-12-17
+
+The Uzbek page's search description fits what search engines show.
+
+- **The description of `/uz/` was 194 characters**, longer than the 50–170 a search result shows whole, so TofsDevOps flagged the site. The Uzbek of the Russian description is now shorter in the translation memory `scripts/uz/strings.json` (142 characters, same meaning: six steps, who learns what about you at each, on your real data, and what to do); `i18n/uz.json`, `site/src/i18n/uz.strings.js` and the description, `og:description` and `twitter:description` of `site/uz/index.html` are rebuilt from it. Tilmoch was asked for nothing: 0 characters sent. The Russian (134) and English (138) descriptions are unchanged.
+- Version 4.7.3 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.7.3`). The Worker's code is unchanged; `/api/health` keeps saying 4.6.0 until the owner deploys it.
+
 ## 4.7.2 — 2026-12-16
 
 The Uzbek of the page is now built by the family's Tilmoch tool, as Good Pass's is: a new Russian string gets its Uzbek from Tilmoch, and nothing already there changes without review. For a visitor, five Uzbek lines no longer break between a number and its suffix.
