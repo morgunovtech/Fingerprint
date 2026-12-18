@@ -1,16 +1,16 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION } from './config.js?v=4.7.3';
-import { getEl, esc } from './dom.js?v=4.7.3';
-import { state, snapshot } from './state.js?v=4.7.3';
-import { I18N, textsFor } from './i18n/index.js?v=4.7.3';
-import { getSnapshot } from './signals.js?v=4.7.3';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.7.3';
-import { runTrackerTests } from './trackers.js?v=4.7.3';
-import { renderWalk } from './walk.js?v=4.7.3';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.7.3';
-import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.7.3';
-import { runDnsLeakTest, runIpv6Test, runStunTest } from './thirdparty.js?v=4.7.3';
+import { APP_VERSION } from './config.js?v=4.7.4';
+import { getEl, esc } from './dom.js?v=4.7.4';
+import { state, snapshot } from './state.js?v=4.7.4';
+import { I18N, textsFor } from './i18n/index.js?v=4.7.4';
+import { getSnapshot } from './signals.js?v=4.7.4';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.7.4';
+import { runTrackerTests } from './trackers.js?v=4.7.4';
+import { renderWalk } from './walk.js?v=4.7.4';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.7.4';
+import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.7.4';
+import { runDnsLeakTest, runIpv6Test, runStunTest } from './thirdparty.js?v=4.7.4';
 
 /* ---- The family chrome ---- */
 

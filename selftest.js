@@ -198,6 +198,13 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   assert.match(robots, /^Allow: \/$/m);
   assert.match(robots, /^Sitemap: https:\/\/fprint\.morgunov\.tech\/sitemap\.xml$/m);
 
+  // Where a vulnerability report goes, in the order of preference RFC 9116 reads from the lines.
+  assert.deepEqual(read('site/.well-known/security.txt').match(/^Contact: .*$/gm), [
+    'Contact: mailto:ask@morgunov.tech',
+    'Contact: https://t.me/morgunovtech_bot?start=security',
+    'Contact: https://github.com/morgunovtech/Fingerprint/security/advisories/new'
+  ]);
+
   const llms = read('site/llms.txt');
   assert.match(llms, /^# Fingerprint/);
   assert.match(llms, /^> /m);

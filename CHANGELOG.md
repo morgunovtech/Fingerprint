@@ -2,6 +2,14 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.7.4 — 2026-12-18
+
+A vulnerability report now has two more ways in. The page looks and works as before, and nothing new is checked or sent.
+
+- **`/.well-known/security.txt`** names `ask@morgunov.tech` first, then the author's contact bot in Telegram, as s.morgunov.tech does; GitHub's private report, which `SECURITY.md` describes, stays as the third contact.
+- `selftest.js` checks the three contacts and their order.
+- Version 4.7.4 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.7.4`). The Worker's code is unchanged; `/api/health` keeps saying the previous deployed version until the owner deploys it.
+
 ## 4.7.3 — 2026-12-17
 
 The Uzbek page's search description fits what search engines show.
