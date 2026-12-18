@@ -5,7 +5,7 @@
 // it sees before the button. The consent is not stored: a reload asks again. The answers stay in
 // memory, like everything else the page computes. Requests carry no cookies and no Referer.
 
-import { fetchWithTimeout } from './network.js?v=4.7.3';
+import { fetchWithTimeout } from './network.js?v=4.7.4';
 
 export const IPLEAK = 'https://ipleak.net';
 export const IPV6_URL = 'https://api6.ipify.org?format=json';
