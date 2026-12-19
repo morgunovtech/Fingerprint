@@ -7,6 +7,7 @@
  * Routes:
  *   GET  /api/scan?target=example.com   — report for a domain (DNS, certificates, security headers)
  *   GET  /api/scan?target=8.8.8.8       — report for an IP (geolocation, reverse DNS, blocklists)
+ *   GET  /api/scan?target=…&only=geolocation — the geolocation part alone: what the page's step 3 shows
  *   GET  /api/whoami                     — what the server sees about the caller, as JSON; the page's own call counts a check
  *   GET  /api/check                      — the same, as plain text unless Accept asks for JSON
  *   GET  /api/stats                      — anonymous aggregate counters, filled by the page's calls of /api/whoami
@@ -24,11 +25,16 @@ import { clientIp, rateLimit } from '../../functions/_lib/edge.js';
 
 // One version for the release: the same number as APP_VERSION in site/src/config.js,
 // worker/package.json and the top entry of CHANGELOG.md.
-const VERSION = '4.7.4';
+const VERSION = '4.7.5';
 // The longest ?target= the scan reads: room for a pasted address with its path and query.
 const MAX_TARGET_LENGTH = 2048;
 
 const RATE_LIMIT_PER_MINUTE = 60;
+// The parts of a report ?only= can ask for by themselves. One today: the page shows nothing else.
+const SCAN_PARTS = ['geolocation'];
+// A table of counters holds at most this many keys: the stats are one KV value, read and written
+// whole on every counted check.
+const MAX_STAT_KEYS = 200;
 
 const ENDPOINTS = {
   scan: 'GET /api/scan?target=example.com',
@@ -45,14 +51,29 @@ const ENDPOINTS = {
 // request for /api/whoami was counted, and most of them were curl, the uptime monitor and crawlers.
 // A read-modify-write of one KV key: concurrent visits can lose an increment, so the counters
 // are approximate. They are decoration ("X% of visitors"), not analytics.
+//
+// What a caller writes into a table is bounded. The browser's name and the OS come from the fixed
+// lists of whoami.js; the version is whatever follows the name in the User-Agent, so it is counted
+// only when it is a number of one to four digits ("Chrome 134") — anything else counts the browser
+// without a version ("Chrome"), the key a browser with no version always had. A table that already
+// holds MAX_STAT_KEYS keys makes room for a new one by dropping its least-counted key (the oldest
+// of them): a table that only refused new keys could be filled once, by hand, and would never
+// count a new browser version again.
 async function trackVisitStats(whoami, env) {
   if (!env.CACHE) return;
   try {
     const stats = (await env.CACHE.get('stats', 'json')) || { total_visits: 0, browsers: {}, os: {}, countries: {}, tls_versions: {} };
     stats.total_visits++;
-    const bump = (table, key) => { if (key) table[key] = (table[key] || 0) + 1; };
+    const bump = (table, key) => {
+      if (!key) return;
+      if (!Object.hasOwn(table, key)) {
+        const keys = Object.keys(table);
+        if (keys.length >= MAX_STAT_KEYS) delete table[keys.reduce((least, k) => (table[k] < table[least] ? k : least))];
+      }
+      table[key] = (table[key] || 0) + 1;
+    };
     const { browser, version, os } = whoami.ua_parsed || {};
-    bump(stats.browsers, browser ? (version ? `${browser} ${version}` : browser) : null);
+    bump(stats.browsers, browser ? (/^\d{1,4}$/.test(version || '') ? `${browser} ${version}` : browser) : null);
     bump(stats.os, os);
     bump(stats.countries, whoami.geo?.country);
     bump(stats.tls_versions, whoami.network?.tlsVersion);
@@ -76,10 +97,12 @@ function corsHeaders(request, env) {
   };
 }
 
+// Every JSON answer is about one caller at one moment (an address, a report, a counter), so no
+// browser and no proxy keeps it: the text answers and the download said no-store before 4.7.5 too.
 function jsonResponse(data, status, request, env) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', ...corsHeaders(request, env) },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...corsHeaders(request, env) },
   });
 }
 
@@ -111,8 +134,17 @@ function randomBytes(size) {
 // The counter and the address it is kept under are the family's (functions/_lib/edge.js, a copy of
 // https://s.morgunov.tech/kit/v1/edge.js): the key is the address Cloudflare saw the request come
 // from, never a header the caller chooses.
+//
+// A counter that cannot be read limits nobody: when KV fails (an outage, the day's quota spent)
+// the call is let through, as it is when there is no binding at all. Until 4.7.5 every path but
+// /api/health failed with the read's exception for as long as KV would not answer.
 async function rateLimited(request, env, ctx) {
-  return !(await rateLimit(env.CACHE, `rl:${clientIp(request)}`, RATE_LIMIT_PER_MINUTE, 60, promise => ctx.waitUntil(promise)));
+  try {
+    return !(await rateLimit(env.CACHE, `rl:${clientIp(request)}`, RATE_LIMIT_PER_MINUTE, 60, promise => ctx.waitUntil(promise)));
+  } catch (e) {
+    console.warn('rate limit error:', failure(e));
+    return false;
+  }
 }
 
 const api = {
@@ -157,7 +189,9 @@ const api = {
         const stats = await env.CACHE.get('stats', 'json');
         return jsonResponse(stats || { total_visits: 0 }, 200, request, env);
       } catch (e) {
-        return jsonResponse({ error: e.message }, 500, request, env);
+        // A fixed code, never the exception's own text: that is the runtime's, not the caller's.
+        console.warn('stats read error:', failure(e));
+        return jsonResponse({ error: 'stats-unavailable' }, 500, request, env);
       }
     }
 
@@ -194,11 +228,19 @@ const api = {
       if (target.length > MAX_TARGET_LENGTH || !isScannableHost(cleanTarget(target))) {
         return jsonResponse({ error: 'Invalid target. Provide a domain or an IP address.' }, 400, request, env);
       }
+      // ?only=geolocation asks for that part alone: no reverse record, no blocklists, no
+      // certificate or header checks. The page's step 3 sends it — it shows the provider, the
+      // connection type and the AS number and nothing else of the report. Without the parameter
+      // the report is the full one, as before; any other value is a mistake, not "everything".
+      const only = url.searchParams.get('only');
+      if (only !== null && !SCAN_PARTS.includes(only)) {
+        return jsonResponse({ error: 'Invalid "only" parameter. The one value is "geolocation".' }, 400, request, env);
+      }
       try {
-        return jsonResponse(await collectFingerprint(target, env), 200, request, env);
+        return jsonResponse(await collectFingerprint(target, env, { only }), 200, request, env);
       } catch (e) {
         console.error('scan error:', failure(e));
-        return jsonResponse({ error: 'Internal error during scan', detail: e.message }, 500, request, env);
+        return jsonResponse({ error: 'scan-failed' }, 500, request, env);
       }
     }
 

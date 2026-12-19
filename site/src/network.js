@@ -1,9 +1,9 @@
 // Everything that leaves the browser: the Worker (whoami, scan, stats), the public IP services
 // used only when the Worker is down, and the WebRTC probe (which sends nothing).
 
-import { WORKER_API } from './config.js?v=4.7.4';
-import { state } from './state.js?v=4.7.4';
-import { LOCAL_TZ } from './signals.js?v=4.7.4';
+import { WORKER_API } from './config.js?v=4.7.5';
+import { state } from './state.js?v=4.7.5';
+import { LOCAL_TZ } from './signals.js?v=4.7.5';
 
 export async function fetchWithTimeout(url, { timeout = 6000, ...options } = {}) {
   const controller = new AbortController();
@@ -38,7 +38,10 @@ const COUNTRY_LANG_MAP = {
   my: ['ms', 'en'], ph: ['en', 'tl'], za: ['en', 'af', 'zu', 'xh']
 };
 
-const VPN_KEYWORDS = ['vpn', 'virtual private network', 'nordvpn', 'expressvpn', 'surfshark', 'protonvpn', 'mullvad', 'privateinternetaccess', 'tunnelbear', 'cyberghost', 'tor exit', 'tor-exit', 'socks proxy', 'proxy service', 'anonymizer', 'hosting', 'datacenter', 'data center', 'ovh', 'digitalocean', 'linode', 'leaseweb', 'm247', 'hetzner', 'contabo', 'colo', 'fastly', 'akamai', 'cloudflare-warp'];
+const VPN_KEYWORDS = ['vpn', 'virtual private network', 'nordvpn', 'expressvpn', 'surfshark', 'protonvpn', 'mullvad', 'privateinternetaccess', 'tunnelbear', 'cyberghost', 'tor exit', 'tor-exit', 'socks proxy', 'proxy service', 'anonymizer', 'hosting', 'datacenter', 'data center', 'ovh', 'digitalocean', 'linode', 'leaseweb', 'm247', 'hetzner', 'contabo', 'colocation', 'colocrossing', 'fastly', 'akamai', 'cloudflare-warp'];
+// A keyword that is only a word of its own: until 4.7.5 "colo" was looked for inside a name, so
+// "Telmex Colombia S.A." and every provider of Colorado read as a data centre — a VPN.
+const VPN_WORDS = /\bcolo\b/;
 
 export function normalizeCallingCode(code) {
   if (code == null) return null;
@@ -161,7 +164,7 @@ export async function fetchIpData() {
 function providerLooksLikeVpn(details, raw) {
   const lower = s => String(s || '').toLowerCase();
   const candidates = [details?.org, raw?.org, raw?.isp, raw?.as, raw?.company, raw?.connection?.isp, raw?.connection?.org, raw?.asn?.org, raw?.asn?.name].map(lower).filter(Boolean);
-  if (candidates.some(org => VPN_KEYWORDS.some(key => org.includes(key)))) return true;
+  if (candidates.some(org => VPN_WORDS.test(org) || VPN_KEYWORDS.some(key => org.includes(key)))) return true;
   const security = raw?.security || raw?.threat || {};
   if ([security.vpn, security.proxy, security.relay, security.tor, raw?.proxy, raw?.vpn, raw?.tor].some(v => v === true)) return true;
   const type = lower(raw?.connection?.type || raw?.type);
@@ -229,9 +232,13 @@ export function autoFetchIp() {
 
 /* ---- /api/scan for the visitor's own IP ---- */
 
+// The page shows three things of the report — the provider, the connection type and the AS
+// number — so it asks for that part alone (only=geolocation): the Worker then makes no reverse
+// lookup and no blocklist lookups for the reader's address. A Worker from before 4.7.5 ignores the
+// parameter and answers with the full report; the page reads the same three fields from either.
 export async function fetchScan(ip) {
   if (state.scan && state.scan.resolved_ip === ip) return state.scan;
-  const resp = await fetch(WORKER_API + '/api/scan?target=' + encodeURIComponent(ip), { signal: AbortSignal.timeout(20000) });
+  const resp = await fetch(WORKER_API + '/api/scan?target=' + encodeURIComponent(ip) + '&only=geolocation', { signal: AbortSignal.timeout(20000) });
   if (!resp.ok) throw new Error('API ' + resp.status);
   state.scan = await resp.json();
   return state.scan;
@@ -248,21 +255,18 @@ export async function fetchVisitorStats() {
   return state.stats;
 }
 
-// The share (0–100) of visitors in a category whose key matches, or null below 100 visits.
+// The share (0–100) of visitors in a category under exactly this key, or null below 100 visits.
+// The key is the Worker's own (for a browser, browserStatKey in device.js): until 4.7.5 a key
+// that was not in the table took the first one it began with or that began with it, so
+// "Chrome 13" showed the share of "Chrome 134".
 export function getStatPercent(category, key) {
   const stats = state.stats;
   if (!stats || (stats.total_visits || 0) < 100) return null;
   const catData = stats[category];
-  if (!catData) return null;
-  let count = catData[key];
-  if (count == null) {
-    const lkey = (key || '').toLowerCase();
-    for (const k of Object.keys(catData)) {
-      if (k.toLowerCase().startsWith(lkey) || lkey.startsWith(k.toLowerCase())) { count = catData[k]; break; }
-    }
-  }
-  if (count == null) return null;
-  const pct = Math.round(count * 100 / (stats.total_visits || 1));
+  if (!key || !catData || typeof catData !== 'object' || !Object.hasOwn(catData, key)) return null;
+  const count = Number(catData[key]);
+  if (!Number.isFinite(count)) return null;
+  const pct = Math.round(count * 100 / stats.total_visits);
   return pct > 0 ? pct : null;
 }
 

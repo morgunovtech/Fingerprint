@@ -1,15 +1,15 @@
 // The walk: six steps from opening the device to a loaded site, each on the visitor's real data,
 // then the sum of who learned what and the raw data for the curious.
 
-import { getEl, mkRow } from './dom.js?v=4.7.4';
-import { state, snapshot } from './state.js?v=4.7.4';
-import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=4.7.4';
-import { resolveCountryCode, getStatPercent } from './network.js?v=4.7.4';
-import { blockerDetected, trackerRows } from './trackers.js?v=4.7.4';
-import { LOCAL_TZ } from './signals.js?v=4.7.4';
-import { resolveShareUrl } from './share.js?v=4.7.4';
-import { MARK_STORES, keptStores } from './supercookie.js?v=4.7.4';
-import { SERVICES, dnsVerdict, ipv6Verdict, stunVerdict } from './thirdparty.js?v=4.7.4';
+import { getEl, mkRow } from './dom.js?v=4.7.5';
+import { state, snapshot } from './state.js?v=4.7.5';
+import { guessDevice, deviceDisplayName, deviceKind, osFamilyOf, osVendorKey, browserDisplayName, browserStatKey, browserVendorKey, guessOSVersion, formatGpuRenderer, detectBrowserGroup, COUNTRY_NAMES, CITY_NAMES } from './device.js?v=4.7.5';
+import { resolveCountryCode, getStatPercent } from './network.js?v=4.7.5';
+import { blockerDetected, trackerRows } from './trackers.js?v=4.7.5';
+import { LOCAL_TZ } from './signals.js?v=4.7.5';
+import { resolveShareUrl } from './share.js?v=4.7.5';
+import { MARK_STORES, keptStores } from './supercookie.js?v=4.7.5';
+import { SERVICES, dnsVerdict, ipv6Verdict, stunVerdict } from './thirdparty.js?v=4.7.5';
 
 const browserGroup = detectBrowserGroup();
 // Which <details> the visitor opened, so a re-render keeps them open.
@@ -223,7 +223,7 @@ function buildSteps(basic, t) {
     how: s.s2.how, danger: s.s2.danger, action: s.s2.action[family] || s.s2.action.other
   });
 
-  // 3. The network: the one step with a button
+  // 3. The network: nothing is asked for before its button
   const networkBlocks = [];
   if (checked) {
     const details = state.serverData.details || {};
@@ -260,7 +260,7 @@ function buildSteps(basic, t) {
   // 4. The browser
   const granted = ['camera', 'microphone', 'geolocation'].filter(k => basic.perms?.[k] === 'granted').map(k => t.perms[k]);
   const browserRow = mkRow(r.browser, browserFull, { code: true });
-  const share = getStatPercent('browsers', browserFull);
+  const share = getStatPercent('browsers', browserStatKey(basic));
   if (share != null) {
     const stat = el('span', 'stat-share', `(${t.statVisitors(share)})`);
     browserRow.querySelector('.data-value').appendChild(stat);

@@ -30,18 +30,20 @@ https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
 
 # A 64 KB file of random bytes for the reachability probe
-# (Tofs_DevOps_bot/probe/probe.py). The page with its files weighs under
-# 24 KB, too light to show a connection that a provider cuts after the first
-# 16 KB; the probe downloads this file to see whether a response of a real
-# size arrives whole. Nothing links to it and no visitor loads it.
+# (Tofs_DevOps_bot/probe/probe.py). No file of the page is heavy enough to
+# show a connection that a provider cuts after the first 16 KB: the largest
+# is about 10 KB compressed (all of them together, some 90 KB). The probe
+# downloads this file to see whether a response of a real size arrives
+# whole. Nothing links to it and no visitor loads it.
 /probe-64k.bin
   X-Robots-Tag: noindex
   Cache-Control: no-store
 
-# The empty mark of the supercookie test at step 6 (src/supercookie.js): the browser keeps it in
-# its own HTTP cache for a day, so the page can ask that cache, with only-if-cached, whether the
-# file is still there after the visitor cleared cookies. It is the same for everyone and carries
-# no number; nothing links to it, and only the button "Leave a mark" fetches it.
+# The mark file of the supercookie test at step 6 (src/supercookie.js), one line of text: the
+# browser keeps it in its own HTTP cache for a day, so the page can ask that cache, with
+# only-if-cached, whether the file is still there after the visitor cleared cookies. It is the
+# same for everyone and carries no number; nothing links to it, and only the button "Leave a
+# mark" fetches it.
 /supercookie-mark.txt
   X-Robots-Tag: noindex
   Cache-Control: private, max-age=86400

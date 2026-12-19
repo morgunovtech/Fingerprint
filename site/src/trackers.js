@@ -1,7 +1,4 @@
-// The ad-blocker check (three bait elements plus the DNT and GPC signals) and the consistency
-// check of the browser's own data.
-
-import { state } from './state.js?v=4.7.4';
+// The ad-blocker check (three bait elements plus the DNT and GPC signals).
 
 // Each bait is a hidden element with the class names ad blockers hide; after half a second the
 // element is either still laid out or hidden by a cosmetic filter. Nothing is loaded from anywhere.
@@ -64,31 +61,4 @@ export function trackerRows(results, t) {
   verdict.textContent = typeof tt.verdict === 'function' ? tt.verdict(blockedCount, results.length) : '';
   frag.appendChild(verdict);
   return frag;
-}
-
-// Signs that the browser's data is spoofed or contradicts itself.
-export function checkSpoofing() {
-  const issues = [];
-  const ua = navigator.userAgent || '';
-  const platform = navigator.platform || '';
-  const uaWin = /Windows/i.test(ua), uaMac = /Macintosh|Mac OS/i.test(ua), uaAndroid = /Android/i.test(ua);
-  const uaLinux = /Linux/i.test(ua) && !uaAndroid;
-  if ((uaWin && !/Win/i.test(platform)) || (uaMac && !/Mac/i.test(platform)) || (uaLinux && !/Linux/i.test(platform))) issues.push('ua_platform');
-  try {
-    const draw = () => {
-      const c = document.createElement('canvas');
-      c.width = 200; c.height = 50;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#f60'; ctx.fillRect(10, 10, 100, 30);
-      ctx.fillStyle = '#069'; ctx.font = '14px Arial'; ctx.fillText('Fingerprint test', 2, 15);
-      return c.toDataURL();
-    };
-    if (draw() !== draw()) issues.push('canvas_randomized');
-  } catch (_) { /* ignore */ }
-  const ipTz = state.serverData?.details?.timezone || '';
-  let browserTz = '';
-  try { browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { /* ignore */ }
-  if (ipTz && browserTz && (ipTz.split('/')[0] || '') !== (browserTz.split('/')[0] || '')) issues.push('tz_mismatch');
-  if (navigator.webdriver === true) issues.push('webdriver');
-  return { consistent: issues.length === 0, issues };
 }

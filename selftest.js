@@ -506,10 +506,13 @@ function makeBinaryResponse(size) {
 
 let markFileCached = false;
 // The third-party services of the block after step 6: ipleak.net (DNS leak), ipify (IPv6, IPv4).
-// thirdPartyDown makes all of them unreachable; ipv6Answer null is a network without IPv6;
+// thirdPartyDown makes all of them unreachable; ipv6Answer null is a network without IPv6 (the
+// request cannot be made at all); ipv6Failure is api6.ipify.org reached but not answering — a
+// refusal ('status'), silence until the deadline ('timeout'), an answer with no address ('garbage');
 // ipleakUnnamed makes ipleak.net unable to name a resolver's network.
 let thirdPartyDown = false;
 let ipv6Answer = '2001:db8:1:2::5';
+let ipv6Failure = null;
 let ipleakUnnamed = false;
 let ipleakLookups = 0;
 const ipleakSessions = new Set();
@@ -540,6 +543,9 @@ async function fetchStub(url, options = {}) {
       return makeJsonResponse({ ip: info[1], query_text: info[1], query_type: 'ip', ...IPLEAK_INFO[info[1]] });
     }
     if (target === 'https://api6.ipify.org?format=json') {
+      if (ipv6Failure === 'status') return { ok: false, status: 429, statusText: '', headers: makeHeaders({}), json: async () => ({}) };
+      if (ipv6Failure === 'timeout') return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(Object.assign(new Error('The operation was aborted'), { name: 'AbortError' }))));
+      if (ipv6Failure === 'garbage') return makeJsonResponse({ message: 'try later' });
       if (!ipv6Answer) throw new TypeError('Failed to fetch');
       return makeJsonResponse({ ip: ipv6Answer });
     }
@@ -819,6 +825,7 @@ const waitFor = async (cond, label) => {
   /* ============ Worker providers ============ */
   const realFetch = globalThis.fetch;
   const realWarn = console.warn;
+  const realError = console.error;
   const realLog = console.log;
   const setFetch = fn => Object.defineProperty(globalThis, 'fetch', { value: fn, configurable: true, writable: true });
 
@@ -906,6 +913,81 @@ const waitFor = async (cond, label) => {
       assert.ok(!scan.sources_ok.includes('whois') && !scan.sources_failed.includes('whois'));
       assert.ok(scan.sources_ok.includes('geolocation'));
       assert.ok(scanUrls.every(url => url.startsWith('https://api.ipquery.io/') || url.startsWith('https://dns.google/')), scanUrls.join(' '));
+    } finally {
+      setFetch(realFetch);
+      console.log = realLog;
+    }
+  }
+
+  // ?only=geolocation (4.7.5): the part of the report the page's step 3 shows, and the only one it
+  // asks for. No reverse lookup and no blocklist lookup is made for the address; the part and the
+  // full report are kept under keys of their own, so neither is ever the answer to the other; a
+  // cached answer for an IP says neither that it is one nor when the address was first looked up;
+  // and any other value of the parameter is a mistake, not "everything".
+  {
+    const { collectFingerprint } = await import(moduleUrl('./worker/src/collector.js'));
+    const { default: worker } = await import(moduleUrl('./worker/src/index.js'));
+    const asked = [];
+    setFetch(async url => {
+      const target = String(url);
+      asked.push(target);
+      if (target.startsWith('https://api.ipquery.io/')) return makeJsonResponse({ ip: '198.51.100.21', isp: { asn: 'AS8193', org: 'Uzbektelekom', isp: 'Uzbektelekom' }, location: { country_code: 'UZ' }, risk: {} });
+      if (target.startsWith('https://dns.google/') && target.includes('in-addr.arpa')) return makeJsonResponse({ Status: 0, Answer: [{ type: 12, data: 'host.example.net.' }] });
+      if (target.startsWith('https://dns.google/')) return makeJsonResponse({ Status: 3 });
+      throw new Error(`Unexpected Worker fetch: ${target}`);
+    });
+    console.log = () => {};
+    try {
+      const store = new Map();
+      const env = { CACHE: {
+        get: async (key, type) => (store.has(key) ? (type === 'json' ? JSON.parse(store.get(key)) : store.get(key)) : null),
+        put: async (key, value) => { store.set(key, value); },
+      } };
+      const part = await collectFingerprint('198.51.100.21', env, { only: 'geolocation' });
+      assert.deepEqual(asked, ['https://api.ipquery.io/198.51.100.21?format=json'], 'the part asks the geolocation service and nobody else');
+      assert.deepEqual([part.only, part.sources_ok, part.sources_failed, part.dns, part.reputation, part.whois], ['geolocation', ['geolocation'], [], null, null, null]);
+      assert.equal(part.geolocation.asn, 'AS8193');
+      assert.deepEqual([...store.keys()], ['report-geolocation:198.51.100.21']);
+      // The full report for the same address is made anew, with the reverse record and the four lists.
+      asked.length = 0;
+      const full = await collectFingerprint('198.51.100.21', env);
+      assert.equal(asked.filter(url => url.startsWith('https://dns.google/')).length, 5, asked.join(' '));
+      assert.ok(!('only' in full) && full.dns.ptr === 'host.example.net' && full.reputation.blacklists_checked === 4, JSON.stringify(full));
+      assert.deepEqual([...store.keys()], ['report-geolocation:198.51.100.21', 'report:198.51.100.21']);
+      // From the cache each request gets its own kind, with no upstream call, no `_cached` and
+      // the time of this answer, not of the first lookup.
+      for (const key of store.keys()) store.set(key, JSON.stringify({ ...JSON.parse(store.get(key)), collected_at: '2026-01-01T00:00:00.000Z', duration_ms: 987654 }));
+      asked.length = 0;
+      const partAgain = await collectFingerprint('198.51.100.21', env, { only: 'geolocation' });
+      const fullAgain = await collectFingerprint('198.51.100.21', env);
+      assert.deepEqual(asked, [], 'both answers came from the cache');
+      assert.deepEqual([partAgain.only, partAgain.reputation, partAgain.dns], ['geolocation', null, null], 'a full report is never the answer to ?only=');
+      assert.ok(!('only' in fullAgain) && fullAgain.reputation && fullAgain.dns, 'a part is never the answer to a full request');
+      for (const again of [partAgain, fullAgain]) {
+        assert.ok(!('_cached' in again), 'an IP\'s answer does not say it was cached');
+        assert.ok(again.collected_at.startsWith(String(new Date().getUTCFullYear())) && again.collected_at !== '2026-01-01T00:00:00.000Z', again.collected_at);
+        assert.equal(again.duration_ms, 987654, 'the rest of the report is the stored one');
+      }
+      // Through the router: the parameter reaches the collector, and only its one value is taken.
+      const call = async query => {
+        store.delete('rl:local');
+        const pending = [];
+        const answer = await worker.fetch(new Request('https://fprint.morgunov.tech/api/scan?' + query), env, { waitUntil: promise => pending.push(promise) });
+        await Promise.all(pending);
+        return answer;
+      };
+      asked.length = 0;
+      const viaRouter = await call('target=198.51.100.22&only=geolocation');
+      assert.equal(viaRouter.status, 200);
+      assert.deepEqual([(await viaRouter.json()).only, asked], ['geolocation', ['https://api.ipquery.io/198.51.100.22?format=json']]);
+      asked.length = 0;
+      for (const bad of ['only=', 'only=reputation', 'only=geolocation,dns', 'only=GEOLOCATION', 'only=__proto__']) {
+        const refused = await call(`target=198.51.100.23&${bad}`);
+        assert.equal(refused.status, 400, bad);
+        assert.match((await refused.json()).error, /^Invalid "only" parameter/, bad);
+      }
+      assert.deepEqual(asked, [], 'a refused request asks nobody');
+      assert.ok(![...store.keys()].some(key => key.includes('198.51.100.23')), 'and caches nothing');
     } finally {
       setFetch(realFetch);
       console.log = realLog;
@@ -1151,6 +1233,29 @@ const waitFor = async (cond, label) => {
     const counted = JSON.parse(store.get('stats'));
     assert.equal(Object.values(counted.browsers).reduce((sum, n) => sum + n, 0), counted.total_visits);
 
+    // What a caller can write into the counters is bounded (4.7.5). A version is a number of one to
+    // four digits, or the browser is counted without one; and a table that holds 200 keys makes
+    // room for a new one by dropping its least-counted key, so it neither grows nor stops taking
+    // new versions.
+    for (const junk of ['Chrome/<b>x</b>-AAAA', 'Chrome/12345.0.0.0', 'Chrome/134abc', 'Chrome/..']) {
+      const before = JSON.parse(store.get('stats'));
+      const after = await call({ 'user-agent': chrome.replace('Chrome/134.0.0.0', junk), ...sameOrigin });
+      assert.deepEqual([after.total_visits, after.browsers.Chrome, Object.keys(after.browsers)], [before.total_visits + 1, (before.browsers.Chrome || 0) + 1, ['Chrome 134', 'Safari 15', 'Chrome']], junk);
+    }
+    {
+      await call({ 'user-agent': chrome, ...sameOrigin });
+      const full = JSON.parse(store.get('stats'));
+      assert.deepEqual([full.browsers['Chrome 134'], full.browsers['Safari 15'], full.browsers.Chrome], [2, 1, 4]);
+      for (let n = 0; Object.keys(full.browsers).length < 200; n++) full.browsers[`Filler ${n}`] = 2;
+      store.set('stats', JSON.stringify(full));
+      const firefox = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0';
+      const capped = await call({ 'user-agent': firefox, ...sameOrigin });
+      assert.deepEqual([Object.keys(capped.browsers).length, capped.browsers['Firefox 128'], 'Safari 15' in capped.browsers, capped.browsers['Filler 0'], capped.total_visits],
+        [200, 1, false, 2, full.total_visits + 1], 'a full table drops its least-counted key for a new one');
+      assert.equal((await call({ 'user-agent': chrome, ...sameOrigin })).browsers['Chrome 134'], full.browsers['Chrome 134'] + 1, 'a key it has goes on counting');
+      assert.equal(Object.keys(JSON.parse(store.get('stats')).browsers).length, 200);
+    }
+
     // A phone whose model has "bot" inside a longer word is still a visitor; a crawler is not.
     const request = headers => new Request(CANONICAL_URL + '/api/whoami', { headers });
     assert.equal(isPageCheck(request({ 'user-agent': chrome.replace('Windows NT 10.0; Win64; x64', 'Linux; Android 13; CUBOT_P80'), ...sameOrigin })), true);
@@ -1203,6 +1308,66 @@ const waitFor = async (cond, label) => {
     assert.equal((await call('/api/health')).status, 200);
     assert.deepEqual(kvCalls, []);
     assert.equal(store.get('rl:local'), String(perMinute));
+  }
+
+  // A counter that cannot be read limits nobody (4.7.5): with KV failing — an outage, the day's
+  // quota spent — every path answers as it does with no binding at all, where until then each but
+  // /api/health threw. What needs the value says so with a fixed code, never the exception's text.
+  // And every JSON answer, an error too, is sent with no-store: it is about one caller at one moment.
+  {
+    const { default: worker } = await import(moduleUrl('./worker/src/index.js'));
+    const broken = { CACHE: {
+      get: async () => { throw new Error('KV GET failed: 500 secret-kv-detail'); },
+      put: async () => { throw new Error('KV PUT failed: 500 secret-kv-detail'); },
+    } };
+    const store = new Map();
+    const working = { CACHE: { get: async key => store.get(key) ?? null, put: async (key, value) => { store.set(key, value); } } };
+    const call = async (path, bindings, headers = {}) => {
+      const pending = [];
+      const answer = await worker.fetch(new Request('https://fprint.morgunov.tech' + path, { headers }), bindings, { waitUntil: promise => pending.push(promise) });
+      await Promise.all(pending);
+      return answer;
+    };
+    const warned = [];
+    console.warn = (...line) => warned.push(line.join(' '));
+    console.error = () => {};
+    console.log = () => {};
+    setFetch(async () => { throw new TypeError('fetch failed'); });
+    try {
+      for (const path of ['/api/whoami', '/api/check', '/api/speedtest/ping', '/api/health']) assert.equal((await call(path, broken)).status, 200, `${path} with KV failing`);
+      // The page's own check is still answered when its counter cannot be written.
+      const counted = await call('/api/whoami', broken, { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36', 'sec-fetch-site': 'same-origin' });
+      assert.equal(counted.status, 200);
+      const stats = await call('/api/stats', broken);
+      assert.equal(stats.status, 500);
+      assert.deepEqual(await stats.json(), { error: 'stats-unavailable' });
+      assert.ok(warned.some(line => line === 'rate limit error: Error'), warned.join(' | '));
+      assert.ok(!warned.some(line => line.includes('secret-kv-detail')), 'the log names the error, not its text');
+      // A scan whose every upstream fails is still a report (each provider fails by itself).
+      const scan = await call('/api/scan?target=198.51.100.31&only=geolocation', broken);
+      assert.deepEqual([scan.status, (await scan.json()).sources_failed], [200, ['geolocation']]);
+
+      const answers = [
+        await call('/api/health', working), await call('/api/whoami', working), await call('/api/stats', working),
+        await call('/api/check', working, { accept: 'application/json' }), await call('/api/scan?target=198.51.100.32&only=geolocation', working),
+        await call('/api/scan', working), await call('/api/scan?target=198.51.100.32&only=x', working), await call('/api/nothing', working), stats,
+      ];
+      assert.deepEqual(answers.map(answer => answer.status), [200, 200, 200, 200, 200, 400, 400, 404, 500]);
+      store.set('rl:local', '60');
+      answers.push(await call('/api/whoami', working));
+      assert.equal(answers.at(-1).status, 429);
+      for (const answer of answers) {
+        assert.equal(answer.headers.get('content-type'), 'application/json');
+        assert.equal(answer.headers.get('cache-control'), 'no-store', `${answer.status} ${answer.url}`);
+      }
+    } finally {
+      setFetch(realFetch);
+      console.warn = realWarn;
+      console.error = realError;
+      console.log = realLog;
+    }
+    // Neither place that catches an exception hands its text to the caller.
+    assert.doesNotMatch(read('worker/src/index.js'), /e\.message/);
   }
 
   /* ============ The page's modules ============ */
@@ -1265,6 +1430,73 @@ const waitFor = async (cond, label) => {
   assert.equal(device.osVendorKey('linux'), null);
   assert.equal(device.browserVendorKey('Yandex Browser'), 'yandex');
   assert.equal(device.browserVendorKey('Safari'), 'apple');
+
+  // The browser by its User-Agent (4.7.5). On iOS every browser says "Safari/" and none says
+  // "Chrome/" or "Firefox/"; Samsung Internet, Yandex Browser, Vivaldi, Opera and Edge say "Chrome/"
+  // as well as their own name; Brave says only "Chrome/" and is known by navigator.brave. Until
+  // then the page called the first three Safari (maker: Apple) and Samsung Internet and Brave
+  // Chrome (maker: Google). The key the page looks its browser up under in /api/stats is the one
+  // the Worker counts the same User-Agent under — the two lists are compared here, name by name.
+  {
+    const { parseUA } = await import(moduleUrl('./worker/src/whoami.js'));
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+    const desktop = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)';
+    const android = 'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko)';
+    const browsers = [
+      // the User-Agent, the name shown, the maker, the key in /api/stats
+      [`${iphone} CriOS/126.0.6478.153 Mobile/15E148 Safari/604.1`, 'Chrome 126', 'google', 'Chrome iOS 126'],
+      [`${iphone} FxiOS/127.0 Mobile/15E148 Safari/605.1.15`, 'Firefox 127', 'mozilla', 'Firefox iOS 127'],
+      [`${iphone} Version/17.0 EdgiOS/126.0.2592.56 Mobile/15E148 Safari/605.1.15`, 'Edge 126', 'microsoft', 'Edge 126'],
+      [`${iphone} Version/17.5 Mobile/15E148 Safari/604.1`, 'Safari 17', 'apple', 'Safari 17'],
+      [`${android} SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36`, 'Samsung Internet 25', 'samsung', 'Samsung Internet 25'],
+      [`${android} Chrome/126.0.0.0 Mobile Safari/537.36 EdgA/126.0.0.0`, 'Edge 126', 'microsoft', 'Edge 126'],
+      [`${desktop} Chrome/124.0.0.0 YaBrowser/24.6.0.0 Safari/537.36`, 'Yandex Browser 24', 'yandex', 'Yandex 24'],
+      [`${desktop} Chrome/126.0.0.0 Safari/537.36 Vivaldi/6.8.3381.46`, 'Vivaldi 6', 'vivaldi', 'Vivaldi 6'],
+      [`${desktop} Chrome/124.0.0.0 Safari/537.36 OPR/110.0.0.0`, 'Opera 110', 'opera', 'Opera 110'],
+      [`${desktop} Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0`, 'Edge 131', 'microsoft', 'Edge 131'],
+      [`${desktop} Chrome/131.0.0.0 Safari/537.36`, 'Chrome 131', 'google', 'Chrome 131'],
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0', 'Firefox 128', 'mozilla', 'Firefox 128'],
+    ];
+    for (const [userAgent, shown, maker, key] of browsers) {
+      assert.equal(device.browserDisplayName({ userAgent }), shown, userAgent);
+      assert.equal(device.browserVendorKey(shown.replace(/\s+\d+$/, '')), maker, shown);
+      assert.equal(device.browserStatKey({ userAgent }), key, userAgent);
+      const server = parseUA(userAgent);
+      assert.equal(`${server.browser} ${server.version}`, key, `the Worker counts ${shown} under the key the page asks for`);
+    }
+    // Brave: the same User-Agent as Chrome, told apart by navigator.brave. The Worker cannot see
+    // that and counts it as Chrome, so the page has no share to show for it.
+    const chrome131 = `${desktop} Chrome/131.0.0.0 Safari/537.36`;
+    navigatorStub.brave = { isBrave: async () => true };
+    try {
+      assert.equal(device.browserDisplayName({ userAgent: chrome131 }), 'Brave 131');
+      assert.equal(device.browserVendorKey('Brave'), 'brave');
+      assert.equal(device.browserStatKey({ userAgent: chrome131 }), null);
+      assert.equal(device.browserDisplayName({ userAgent: `${iphone} Version/17.5 Mobile/15E148 Safari/604.1` }), 'Safari 17', 'on iOS the version is Safari\'s, so the name stays');
+    } finally {
+      delete navigatorStub.brave;
+    }
+    assert.equal(device.browserDisplayName({ userAgent: chrome131 }), 'Chrome 131');
+    assert.equal(device.browserStatKey({ userAgent: 'curl/8.7.1' }), null);
+    // The share is the one under exactly that key: no key, or one the table lacks, shows none.
+    const realStats = state.stats;
+    state.stats = { total_visits: 1000, browsers: { Chrome: 900, 'Chrome 134': 300, 'Chrome iOS 126': 20, 'Yandex 24': 4 } };
+    try {
+      assert.deepEqual(['Chrome 134', 'Chrome iOS 126', 'Yandex 24', 'Chrome 13', 'Chrome 1345', 'Brave 131', null, 'constructor'].map(key => network.getStatPercent('browsers', key)), [30, 2, null, null, null, null, null, null]);
+      state.stats.total_visits = 99;
+      assert.equal(network.getStatPercent('browsers', 'Chrome 134'), null, 'no share below 100 checks');
+    } finally {
+      state.stats = realStats;
+    }
+  }
+
+  // A provider is a data centre by a word of its own, never by letters inside a name: until 4.7.5
+  // "colo" was looked for inside the name, and every provider of Colombia and Colorado read as a VPN.
+  {
+    const vpnBy = org => network.evaluateVpnState({ details: { org, timezone: signals.LOCAL_TZ, country_code: 'CO' }, raw: { org } }).reasons.includes('asn');
+    for (const org of ['Telmex Colombia S.A.', 'COLOMBIA TELECOMUNICACIONES S.A. ESP BIC', 'Colombia Movil', 'Colorado Central Telecom', 'Nicolo Telecom', 'Uzbektelekom']) assert.equal(vpnBy(org), false, org);
+    for (const org of ['Acme Colo Ltd', 'COLO-NET', 'ColoCrossing', 'Equinix Colocation', 'Hetzner Online GmbH', 'M247 Europe SRL']) assert.equal(vpnBy(org), true, org);
+  }
   assert.equal(device.formatGpuRenderer('ANGLE (Apple, Apple M2, OpenGL)'), 'Apple M2');
 
   // The IP lookup: a Worker answer is final; public IP services are only the fallback.
@@ -1405,6 +1637,9 @@ const waitFor = async (cond, label) => {
   await settle(40);
   assert.equal(documentElement.lang, 'ru');
   assert.ok(snapshot.value, 'the snapshot is computed');
+  // The counters answered before the snapshot was ready — one fetch against a dozen signals — and
+  // the line under the walk is written all the same (until 4.7.5 it then stayed hidden).
+  assert.deepEqual([elements.get('footerVisitCount').textContent, elements.get('footerVisitCount').hidden], ['Проверено 1000 раз', false]);
   assert.equal(elements.get('introText').innerHTML, introSource, 'the Russian intro is the one from the markup');
   assert.deepEqual(alerts, []);
 
@@ -1804,6 +2039,24 @@ const waitFor = async (cond, label) => {
     assert.equal(tp.ipv6Verdict({ status: 'done', v6: '2001:db8::1', v4: '198.51.100.2' }).kind, 'both');
     assert.equal(tp.ipv6Verdict({ status: 'done', v6: '2001:db8::1', v4: null }, { vpn: true }).kind, 'vpn');
     assert.equal(tp.ipv6Verdict({ status: 'noAnswer' }).kind, 'noAnswer');
+    // "No IPv6" is said of one case only (4.7.5): the request over IPv6 could not be made at all —
+    // a network error at once — while the one over IPv4 was answered. A refusal (ipify answers 429
+    // to an address that asks too often), silence until the deadline or an answer with no address
+    // is a service that did not answer: until then each of them read as "no IPv6, nothing can leak".
+    assert.deepEqual(await tp.runIpv6Test(), { status: 'done', v6: '2001:db8:1:2::5', v4: '198.51.100.2' });
+    ipv6Answer = null;
+    assert.deepEqual(await tp.runIpv6Test(), { status: 'done', v6: null, v4: '198.51.100.2' }, 'no way out over IPv6, IPv4 answers: no IPv6');
+    ipv6Answer = '2001:db8:1:2::5';
+    for (const failure of ['status', 'timeout', 'garbage']) {
+      ipv6Failure = failure;
+      const silent = await tp.runIpv6Test({ timeout: 30 });
+      assert.deepEqual(silent, { status: 'noAnswer' }, `api6.ipify.org: ${failure}`);
+      assert.equal(tp.ipv6Verdict(silent).kind, 'noAnswer', `${failure} is not "no IPv6"`);
+    }
+    ipv6Failure = null;
+    thirdPartyDown = true;
+    assert.deepEqual(await tp.runIpv6Test(), { status: 'noAnswer' }, 'neither answers: nothing is known');
+    thirdPartyDown = false;
     assert.equal(tp.ipv6Prefix('2001:db8:1:2::5'), '2001:db8:1:2');
     assert.equal(tp.ipv6Prefix('2001:0db8:0001:0002:aaaa:bbbb:cccc:dddd'), '2001:db8:1:2');
     assert.equal(tp.ipv6Prefix('2001:db8::1'), '2001:db8:0:0');
@@ -2049,6 +2302,9 @@ const waitFor = async (cond, label) => {
   await checking;
   await settle();
   assert.ok(state.serverData && state.serverData.details.region === 'Tashkent');
+  // The page asks the Worker for the part of the report it shows, and for nothing else (4.7.5);
+  // the answer here is the full report of a Worker from before that, which the page reads as well.
+  assert.deepEqual(fetchLog.map(entry => entry.url).filter(url => url.includes('/api/scan')), ['https://fprint.morgunov.tech/api/scan?target=198.51.100.2&only=geolocation']);
   const s3 = stepText(3);
   assert.ok(/198\.51\.100\.2/.test(s3) && /Uzbektelekom JSC/.test(s3) && /Ташкент/.test(s3) && /мобильная сеть/.test(s3), s3);
   assert.equal(stepEl(3).querySelector('.step-title').textContent, 'Вы вышли в сеть через мобильного оператора', 'a mobile connection changes the wording');

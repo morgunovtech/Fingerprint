@@ -1,7 +1,7 @@
 // Collects what the browser reveals without asking (the "basic" signals) and hashes the
 // combination. Everything here stays in memory; nothing is sent anywhere.
 
-import { state, snapshot } from './state.js?v=4.7.4';
+import { snapshot } from './state.js?v=4.7.5';
 
 const TEXT_ENCODER = new TextEncoder();
 
@@ -249,7 +249,10 @@ export function netInfo() {
 const TRACKER_PATTERNS = ['analytics', 'googletagmanager', 'doubleclick', 'facebook', 'pixel', 'metrics', 'metrika', 'hotjar', 'mixpanel', 'segment', 'amplitude', 'sentry', 'datadog', 'newrelic', 'bugsnag', 'smartlook', 'fullstory', 'clarity', 'telemetry', 'tracking', 'yandex', 'googleads', 'statcounter', 'plausible'];
 
 // Third-party hosts this page itself loaded (from the resource timing entries): fonts, anything
-// that looks like a tracker, and everything else. On this site the list is normally empty.
+// that looks like a tracker, and everything else. On this site that is one host, s.morgunov.tech:
+// the design system's stylesheets and the font files they name — as many of them as had loaded
+// by the time the snapshot was taken. A font is known by its file: the browser reports what asked
+// for it ("css", "link"), and no browser reports "font" — the value this looked for until 4.7.5.
 function collectExposureData() {
   const fonts = new Set(), trackers = new Set(), resources = new Set();
   try {
@@ -262,9 +265,9 @@ function collectExposureData() {
       const host = url.host;
       const initiator = entry.initiatorType || 'resource';
       resources.add(`${host} (${initiator})`);
-      if (initiator.toLowerCase() === 'font') fonts.add(host);
       const hostLower = host.toLowerCase();
       const pathLower = url.pathname.toLowerCase();
+      if (/\.(?:woff2?|ttf|otf|eot)$/.test(pathLower)) fonts.add(host);
       if (TRACKER_PATTERNS.some(p => hostLower.includes(p) || pathLower.includes(p))) trackers.add(host);
     }
   } catch (_) { /* ignore */ }
@@ -349,5 +352,3 @@ export function getSnapshot() {
     .catch(err => { snapshot.promise = null; throw err; });
   return snapshot.promise;
 }
-
-export { state };

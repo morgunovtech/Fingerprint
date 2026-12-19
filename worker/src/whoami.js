@@ -4,6 +4,9 @@
  * and only for the page's own call (isPageCheck).
  */
 
+// The order matters: a browser built on another names both, so its own token comes first. The
+// names are the keys of the counters; BROWSERS in site/src/device.js says which of them the page
+// shows under another name (`stat`), and selftest.js compares the two lists on real User-Agents.
 const BROWSERS = [
   [/Edg(?:e|A|iOS)?\/(\S+)/, 'Edge'],
   [/OPR\/(\S+)|Opera\/(\S+)/, 'Opera'],
@@ -12,6 +15,7 @@ const BROWSERS = [
   [/YaBrowser\/(\S+)/, 'Yandex'],
   [/SamsungBrowser\/(\S+)/, 'Samsung Internet'],
   [/Firefox\/(\S+)/, 'Firefox'],
+  [/FxiOS\/(\S+)/, 'Firefox iOS'],
   [/CriOS\/(\S+)/, 'Chrome iOS'],
   [/Chrome\/(\S+)/, 'Chrome'],
   [/Safari\/(\S+)/, 'Safari'],

@@ -5,7 +5,7 @@
 // it sees before the button. The consent is not stored: a reload asks again. The answers stay in
 // memory, like everything else the page computes. Requests carry no cookies and no Referer.
 
-import { fetchWithTimeout } from './network.js?v=4.7.4';
+import { fetchWithTimeout } from './network.js?v=4.7.5';
 
 export const IPLEAK = 'https://ipleak.net';
 export const IPV6_URL = 'https://api6.ipify.org?format=json';
@@ -121,14 +121,18 @@ export function dnsVerdict(result, { vpn = false, own = {} } = {}) {
 
 /* ---- IPv6: ipify ---- */
 
-// api6.ipify.org answers over IPv6 only, api.ipify.org over IPv4 only. No IPv6 answer with an IPv4
-// one means there is no IPv6; no answer at all means the service is unreachable — not "no IPv6".
+// api6.ipify.org answers over IPv6 only, api.ipify.org over IPv4 only. A browser with no IPv6
+// cannot reach the first at all — the request fails at once, as a network error (a TypeError) —
+// while the second answers: that, and only that, is "no IPv6". A refusal (ipify answers 429 to an
+// address that asks too often), a timeout or an answer that is no address says nothing about the
+// reader's network: the service did not answer. Until 4.7.5 each of them read as "no IPv6".
 export async function runIpv6Test({ timeout = 6000 } = {}) {
   const ask = url => fetchWithTimeout(url, { ...quiet, timeout }).then(resp => resp.json())
-    .then(data => (typeof data?.ip === 'string' && data.ip ? data.ip.trim() : null)).catch(() => null);
-  const [v6, v4] = await Promise.all([ask(IPV6_URL), ask(IPV4_URL)]);
-  if (v6?.includes(':')) return { status: 'done', v6, v4 };
-  if (v4) return { status: 'done', v6: null, v4 };
+    .then(data => ({ ip: typeof data?.ip === 'string' && data.ip ? data.ip.trim() : null }))
+    .catch(e => ({ ip: null, unreachable: e?.name === 'TypeError' }));
+  const [six, four] = await Promise.all([ask(IPV6_URL), ask(IPV4_URL)]);
+  if (six.ip?.includes(':')) return { status: 'done', v6: six.ip, v4: four.ip };
+  if (six.unreachable && four.ip) return { status: 'done', v6: null, v4: four.ip };
   return { status: 'noAnswer' };
 }
 

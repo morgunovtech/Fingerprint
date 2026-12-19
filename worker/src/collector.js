@@ -110,17 +110,28 @@ async function runProvider(name, fn) {
   }
 }
 
-export async function collectFingerprint(rawTarget, env) {
+/**
+ * The report for a domain or an IP. `only: 'geolocation'` asks for that part alone (the page's
+ * step 3): the reverse record, the blocklists, the certificate and the header checks are then not
+ * asked for at all, their keys stay null and the report says `only`.
+ */
+export async function collectFingerprint(rawTarget, env, { only = null } = {}) {
   const target = cleanTarget(rawTarget);
   const targetIsIp = isIp(target);
   const targetType = targetIsIp ? 'ip' : 'domain';
   const start = Date.now();
 
-  // Check top-level cache
-  const topCacheKey = `report:${target}`;
+  // A part and the full report are kept under keys of their own: a full report is never the
+  // answer to ?only=, and a part is never the answer to a full request.
+  const topCacheKey = only ? `report-${only}:${target}` : `report:${target}`;
   const cached = await cacheGet(topCacheKey, env);
   if (cached) {
     console.log('report cache hit');
+    // An IP is a person's: an answer that said "cached" with the time of the first lookup would
+    // tell any caller that this address was looked up — most likely by its owner, on the page —
+    // and when. The copy answers as a new report does (how fast it comes still tells the two
+    // apart for a caller who measures). A domain's report keeps saying both.
+    if (targetIsIp) return { ...cached, collected_at: new Date().toISOString() };
     return { ...cached, _cached: true };
   }
 
@@ -140,13 +151,15 @@ export async function collectFingerprint(rawTarget, env) {
   if (resolvedIp) {
     tasks.push(runProvider('geolocation', () => fetchGeolocation(resolvedIp)));
   }
-  tasks.push(runProvider('dns', () => fetchDns(domain, resolvedIp)));
-  if (resolvedIp) {
-    tasks.push(runProvider('reputation', () => fetchReputation(resolvedIp)));
-  }
-  if (domain) {
-    tasks.push(runProvider('ssl', () => fetchSsl(domain)));
-    tasks.push(runProvider('http_headers', () => fetchHttpHeaders(domain)));
+  if (!only) {
+    tasks.push(runProvider('dns', () => fetchDns(domain, resolvedIp)));
+    if (resolvedIp) {
+      tasks.push(runProvider('reputation', () => fetchReputation(resolvedIp)));
+    }
+    if (domain) {
+      tasks.push(runProvider('ssl', () => fetchSsl(domain)));
+      tasks.push(runProvider('http_headers', () => fetchHttpHeaders(domain)));
+    }
   }
 
   const results = await Promise.allSettled(tasks);
@@ -166,6 +179,7 @@ export async function collectFingerprint(rawTarget, env) {
     ssl: null,
     http_headers: null,
   };
+  if (only) report.only = only;
 
   for (const r of results) {
     if (r.status !== 'fulfilled') continue;
@@ -180,7 +194,7 @@ export async function collectFingerprint(rawTarget, env) {
 
   report.duration_ms = Date.now() - start;
 
-  // The report is cached under the target for an hour.
+  // The report is cached under its key for an hour.
   await cacheSet(topCacheKey, report, env);
 
   return report;

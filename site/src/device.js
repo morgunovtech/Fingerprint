@@ -2,16 +2,6 @@
 
 /* ---- Browser ---- */
 
-// The browser family for the uniqueness model and the server/browser comparison.
-export function browserFamily(ua) {
-  ua = ua || '';
-  if (/Edg\//.test(ua)) return 'Edge';
-  if (/Firefox\//.test(ua)) return 'Firefox';
-  if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return 'Safari';
-  if (/Chrome\//.test(ua)) return 'Chrome';
-  return '__other';
-}
-
 // The group whose instructions the recommendation cards show.
 export function detectBrowserGroup() {
   if (navigator.brave && typeof navigator.brave.isBrave === 'function') return 'brave';
@@ -21,21 +11,43 @@ export function detectBrowserGroup() {
   return 'chrome';
 }
 
-function browserVersionFromUa(ua) {
-  const patterns = [
-    { regex: /Arc\/([\d.]+)/i, name: 'Arc' },
-    { regex: /Edg(?:e)?\/([\d.]+)/i, name: 'Edge' },
-    { regex: /OPR\/([\d.]+)/i, name: 'Opera' },
-    { regex: /YaBrowser\/([\d.]+)/i, name: 'Yandex Browser' },
-    { regex: /Firefox\/([\d.]+)/i, name: 'Firefox' },
-    { regex: /Brave\/([\d.]+)/i, name: 'Brave' },
-    { regex: /Chrome\/([\d.]+)/i, name: 'Chrome' },
-    { regex: /Version\/([\d.]+).*Safari\/([\d.]+)/i, name: 'Safari' },
-    { regex: /Safari\/([\d.]+)/i, name: 'Safari' }
-  ];
-  for (const { regex, name } of patterns) {
+// The browsers the page names, in the order they are looked for: a browser built on another names
+// both in its User-Agent, so its own token comes first — the order of BROWSERS in
+// worker/src/whoami.js, which reads the same header. Every browser on iOS says "Safari/" and none
+// says "Chrome/" or "Firefox/": Chrome is CriOS there, Firefox FxiOS, Edge EdgiOS. Until 4.7.5 the
+// page knew none of the three, nor Samsung Internet, and called them Safari and Chrome.
+// `stat` is the name the Worker counts the browser under where it is not the name shown; the key
+// of a browser in /api/stats is "<that name> <major version>". Arc is null: the Worker sees
+// only its "Chrome/" token.
+const BROWSERS = [
+  { regex: /Arc\/([\d.]+)/i, name: 'Arc', stat: null },
+  { regex: /Edg(?:e|A|iOS)?\/([\d.]+)/i, name: 'Edge' },
+  { regex: /OPR\/([\d.]+)|Opera\/([\d.]+)/i, name: 'Opera' },
+  { regex: /Brave\/([\d.]+)/i, name: 'Brave' },
+  { regex: /Vivaldi\/([\d.]+)/i, name: 'Vivaldi' },
+  { regex: /YaBrowser\/([\d.]+)/i, name: 'Yandex Browser', stat: 'Yandex' },
+  { regex: /SamsungBrowser\/([\d.]+)/i, name: 'Samsung Internet' },
+  { regex: /Firefox\/([\d.]+)/i, name: 'Firefox' },
+  { regex: /FxiOS\/([\d.]+)/i, name: 'Firefox', stat: 'Firefox iOS' },
+  { regex: /CriOS\/([\d.]+)/i, name: 'Chrome', stat: 'Chrome iOS' },
+  { regex: /Chrome\/([\d.]+)/i, name: 'Chrome' },
+  { regex: /Version\/([\d.]+).*Safari\/([\d.]+)/i, name: 'Safari' },
+  { regex: /Safari\/([\d.]+)/i, name: 'Safari' }
+];
+
+// Brave says "Chrome/" and nothing else in its User-Agent; only its own navigator.brave tells it
+// apart, and only the page can read that — so the Worker counts it as Chrome and the page has no
+// key of its own for it.
+const isBrave = () => Boolean(navigator.brave && typeof navigator.brave.isBrave === 'function');
+
+// { name, version, stat } for the User-Agent, the version being the major one; null for none of the list.
+function browserFromUa(ua) {
+  for (const { regex, name, stat } of BROWSERS) {
     const match = ua.match(regex);
-    if (match && (match[1] || match[2])) return { name, version: match[1] || match[2] };
+    const version = match ? (match[1] || match[2] || '').split('.')[0] : '';
+    if (!version) continue;
+    if (name === 'Chrome' && stat === undefined && isBrave()) return { name: 'Brave', version, stat: null };
+    return { name, version, stat: stat === undefined ? name : stat };
   }
   return null;
 }
@@ -56,15 +68,21 @@ function probableBrowsers(b) {
 
 // "Chrome 134", "Safari 17", … or '—'.
 export function browserDisplayName(basic) {
-  const ua = basic.userAgent || '';
-  const versionInfo = browserVersionFromUa(ua);
+  const found = browserFromUa(basic.userAgent || '');
   const guess = probableBrowsers(basic);
-  const main = versionInfo?.name || (guess && guess !== '—' ? guess.split(' / ')[0] : null);
-  let version = versionInfo?.version || basic.uaHighEntropy?.uaFullVersion || null;
+  const main = found?.name || (guess && guess !== '—' ? guess.split(' / ')[0] : null);
+  let version = found?.version || basic.uaHighEntropy?.uaFullVersion || null;
   if (version && version.includes('.')) version = version.split('.')[0];
   if (main && version) return `${main} ${version}`;
   if (main) return main;
   return guess || '—';
+}
+
+// The key the Worker counts this browser under in /api/stats ("Chrome iOS 126", "Yandex 24"), or
+// null when the Worker cannot tell it from another (Brave, Arc) or the User-Agent names none.
+export function browserStatKey(basic) {
+  const found = browserFromUa(basic.userAgent || '');
+  return found?.stat ? `${found.stat} ${found.version}` : null;
 }
 
 /* ---- OS ---- */
