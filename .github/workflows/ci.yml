@@ -8,6 +8,12 @@ on:
   # GITHUB_TOKEN starts none.
   workflow_dispatch:
 
+# A read-only token for every job: nothing here pushes, comments or publishes. The SonarCloud
+# scan signs in with its own SONAR_TOKEN and the Worker build is a dry run; the `secrets` job
+# adds what it needs by itself.
+permissions:
+  contents: read
+
 jobs:
   check:
     name: selftest · worker
@@ -70,4 +76,4 @@ jobs:
       pull-requests: read
     runs-on: ubuntu-latest
     steps:
-      - uses: morgunovtech/ci/secrets@acdb4b0827be7849eb4d651dde5e9a596396ff24 # v0.3.0
+      - uses: morgunovtech/ci/secrets@e15f22a8588b366f3458bcd79165a8dc7839ef50 # v0.3.1

@@ -1,16 +1,16 @@
 // Entry point: wires the controls, picks the language, and renders the walk.
 
-import { APP_VERSION } from './config.js?v=4.7.4';
-import { getEl, esc } from './dom.js?v=4.7.4';
-import { state, snapshot } from './state.js?v=4.7.4';
-import { I18N, textsFor } from './i18n/index.js?v=4.7.4';
-import { getSnapshot } from './signals.js?v=4.7.4';
-import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.7.4';
-import { runTrackerTests } from './trackers.js?v=4.7.4';
-import { renderWalk } from './walk.js?v=4.7.4';
-import { handleShareClick, handleSaveClick } from './share.js?v=4.7.4';
-import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.7.4';
-import { runDnsLeakTest, runIpv6Test, runStunTest } from './thirdparty.js?v=4.7.4';
+import { APP_VERSION } from './config.js?v=4.7.5';
+import { getEl } from './dom.js?v=4.7.5';
+import { state, snapshot } from './state.js?v=4.7.5';
+import { I18N, textsFor } from './i18n/index.js?v=4.7.5';
+import { getSnapshot } from './signals.js?v=4.7.5';
+import { autoFetchIp, fetchScan, fetchVisitorStats, runWebRtcProbe } from './network.js?v=4.7.5';
+import { runTrackerTests } from './trackers.js?v=4.7.5';
+import { renderWalk } from './walk.js?v=4.7.5';
+import { handleShareClick, handleSaveClick } from './share.js?v=4.7.5';
+import { readMarks, leaveMark, removeMark } from './supercookie.js?v=4.7.5';
+import { runDnsLeakTest, runIpv6Test, runStunTest } from './thirdparty.js?v=4.7.5';
 
 /* ---- The family chrome ---- */
 
@@ -201,7 +201,13 @@ export async function render(lang) {
   if (detailTitle) detailTitle.textContent = t.details.title;
   renderFooter(t);
   state.sharePayload = null;
-  fetchVisitorStats().then(() => { if (token === renderToken && snapshot.value) { updateFooterVisitCount(t); renderWalk(t); } });
+  // The counters come when they come: the footer's line needs nothing else, so it is written as
+  // soon as they are here, in the language on screen by then — until 4.7.5 an answer that came
+  // before the snapshot was ready wrote no line at all. The walk is drawn again only once it exists.
+  fetchVisitorStats().then(() => {
+    updateFooterVisitCount(textsFor(state.lang));
+    if (token === renderToken && snapshot.value) renderWalk(t);
+  });
 
   try {
     await getSnapshot();
@@ -227,7 +233,6 @@ export async function handleNetworkCheck() {
     state.scan = null;
     const data = await autoFetchIp();
     if (!data) throw new Error('no answer');
-    state.ipFetchDone = true;
     try { await fetchScan(data.ip); } catch (e) { console.warn('scan failed:', e.message); }
     state.networkStatus = 'done';
   } catch (e) {

@@ -7,13 +7,11 @@ export const state = {
   serverData: null,
   // The raw /api/whoami answer, for the server-side fingerprint section.
   whoamiData: null,
-  ipFetchDone: false,
   networkStatus: 'idle', // idle | loading | done | failed
   vpn: { status: 'uncertain', reasons: [], checked: false },
   // null until the probe ran; then {checked, leak, ips}.
   webrtc: null,
   trackerResults: null,
-  spoofing: null,
   // /api/stats, loaded once per page view.
   stats: null,
   // /api/scan report for the visitor's IP.
@@ -32,8 +30,3 @@ export const state = {
 
 // The computed snapshot ({basic, fp, H, pct}) and the promise while it is being computed.
 export const snapshot = { value: null, promise: null };
-
-export function invalidateSnapshot() {
-  snapshot.value = null;
-  snapshot.promise = null;
-}

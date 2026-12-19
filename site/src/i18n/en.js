@@ -1,5 +1,4 @@
 // English strings of the page. Keys are the same in ru.js, en.js and uz.js; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.7.4';
 
 export default {
   // The words of the family chrome (the bar's menus, the skip link), as s.morgunov.tech says them.
@@ -52,8 +51,7 @@ export default {
     notVisible: 'Not visible from a web page: this is how the system works',
     how: 'How it works',
     danger: 'Why it matters',
-    action: 'What to do',
-    nothingToDo: 'Nothing to do here'
+    action: 'What to do'
   },
 
   parties: {
@@ -85,7 +83,7 @@ export default {
 
   rows: {
     device: 'Device', screen: 'Screen', gpu: 'Graphics card', memory: 'Memory', cores: 'Processor', battery: 'Battery', charging: ', charging',
-    timezone: 'Time zone', languages: 'System languages', localTime: 'Time on the device',
+    timezone: 'Time zone', languages: 'System languages',
     os: 'System', vendor: 'Maker', arch: 'Architecture',
     ip: 'Your IP address', isp: 'Provider', location: 'Where the IP places you', connection: 'Connection type', vpn: 'VPN or proxy', ipTimezone: 'Time zone of the IP',
     browser: 'Browser', blocker: 'Ad blocker', dnt: 'Do Not Track', gpc: 'Global Privacy Control', permissions: 'Granted permissions', cookies: 'Cookies', storage: 'Site storage',
@@ -307,12 +305,9 @@ export default {
   details: {
     title: 'Everything the browser handed over',
     groups: { device: 'Device', browser: 'Browser', network: 'Network', server: 'What the server saw', fingerprint: 'Fingerprints' },
-    pending: 'appears after the check at step 3',
-    copy: 'Click to copy',
-    copied: 'Copied'
+    pending: 'appears after the check at step 3'
   },
 
-  units: { gb: 'GB', yes: 'yes', no: 'no' },
   // The privacy line of the family footer. The footer itself is in the markup (index.html): name ·
   // year · the build mark on the left, this line on the right.
   machineNote: 'This page was machine-translated from Russian with the help of Tilmoch, so it may contain inaccuracies.',
@@ -323,6 +318,5 @@ export default {
   pageNote: 'Hosted on Cloudflare.',
   footerVisits: n => `Checked ${n} times`,
   statVisitors: pct => `${pct}% of visitors`,
-  errorMessage: msg => `Error: ${msg}`,
-  shareUrl: CANONICAL_URL
+  errorMessage: msg => `Error: ${msg}`
 };

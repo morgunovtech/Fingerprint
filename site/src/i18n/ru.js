@@ -1,11 +1,10 @@
 // Russian strings of the page. The plain strings and the templates with {placeholders} are
 // i18n/ru.json — the source of the Uzbek too (scripts/tilmoch.mjs, the `translate` key of ds.json) —
 // which the page imports as ru.strings.js (scripts/strings.mjs). Here are only the functions with
-// grammar or branches of their own, and the page's address. The Russian intro lives in the markup
+// grammar or branches of their own. The Russian intro lives in the markup
 // (#introText); app.js reads it from there. Keys are the same in ru, en and uz; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.7.4';
-import strings from './ru.strings.js?v=4.7.4';
-import { dictionary } from './dictionary.js?v=4.7.4';
+import strings from './ru.strings.js?v=4.7.5';
+import { dictionary } from './dictionary.js?v=4.7.5';
 
 export default dictionary(strings, {
   rows: {
@@ -70,7 +69,5 @@ export default dictionary(strings, {
       if (blocked >= 1) return `Частичная защита: ${blocked} из ${total}. Приманки, которые остались на месте, на обычном сайте были бы живыми счётчиками.`;
       return `Ничего не заблокировано (0 из ${total}). На обычном сайте все счётчики и пиксели сработали бы.`;
     }
-  },
-
-  shareUrl: CANONICAL_URL
+  }
 });

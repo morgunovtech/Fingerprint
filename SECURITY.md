@@ -1,6 +1,12 @@
 # Security
 
-Please report vulnerabilities privately: on GitHub open **Security → Report a vulnerability** in this repository. Don't open a public issue for them. You get a first answer within a week.
+Please report vulnerabilities privately, by any of these, in the order of [security.txt](https://fprint.morgunov.tech/.well-known/security.txt):
+
+1. e-mail to ask@morgunov.tech;
+2. the contact bot in Telegram, https://t.me/morgunovtech_bot?start=security;
+3. on GitHub, **Security → Report a vulnerability** in this repository.
+
+Don't open a public issue for them. You get a first answer within a week.
 
 ## In scope
 

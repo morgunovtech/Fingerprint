@@ -1,12 +1,11 @@
 // Uzbek strings of the page. The plain strings and the templates are i18n/uz.json, the build of the
 // family's scripts/tilmoch.mjs from i18n/ru.json and the translation memory scripts/uz/strings.json
 // (a correction goes into the memory), which the page imports as uz.strings.js (scripts/strings.mjs).
-// Here are only what is written by hand: the functions with grammar or branches of their own, the
-// intro (Tilmoch's words of 4.7.0, element by element) and the page's address. Keys are the same in
-// ru, en and uz; selftest.js checks that.
-import { CANONICAL_URL } from '../config.js?v=4.7.4';
-import strings from './uz.strings.js?v=4.7.4';
-import { dictionary } from './dictionary.js?v=4.7.4';
+// Here are only what is written by hand: the functions with grammar or branches of their own and the
+// intro (Tilmoch's words of 4.7.0, element by element). Keys are the same in ru, en and uz;
+// selftest.js checks that.
+import strings from './uz.strings.js?v=4.7.5';
+import { dictionary } from './dictionary.js?v=4.7.5';
 
 export default dictionary(strings, {
   introRichHtml: /* html */`
@@ -88,7 +87,5 @@ export default dictionary(strings, {
       if (blocked >= 1) return `Qisman himoya: ${total} tadan ${blocked} ta. Bloklanmay qolgan ilmoqlar oddiy saytda faol hisoblagichlar bo‘lib xizmat qilgan bo‘lardi.`;
       return `Hech narsa bloklanmadi (${total} tadan 0 ta). Oddiy saytda barcha hisoblagichlar va piksellar ishlab ketgan bo‘lardi.`;
     }
-  },
-
-  shareUrl: CANONICAL_URL
+  }
 });

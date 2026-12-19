@@ -3,7 +3,7 @@
 //
 // The mark is a random number (eight hex digits) and the time it was left. It goes to five places
 // at once: a cookie, localStorage, IndexedDB, Cache Storage and the browser's HTTP cache (there only
-// an empty file, the fact of a visit: a page cannot put a number into a static file). It is sent to
+// a file with no number in it, the fact of a visit: a page cannot put a number into a static file). It is sent to
 // no one: the cookie travels, as every cookie does, with requests to this site's own host, where
 // nothing reads or keeps it; the cache file is fetched without credentials. It lives for a day: the
 // cookie expires by itself, an older copy elsewhere is removed the next time the page reads it, and
@@ -14,7 +14,7 @@
 // is aborted, Cache Storage is asked with has() first, and the HTTP cache with only-if-cached.
 
 export const MARK_NAME = 'fp_mark';
-// The empty file the HTTP cache keeps (site/supercookie-mark.txt; site/_headers lets it be cached
+// The file the HTTP cache keeps, the same for everyone (site/supercookie-mark.txt; site/_headers lets it be cached
 // for a day).
 export const MARK_FILE = '/supercookie-mark.txt';
 export const MARK_LIFETIME = 24 * 60 * 60 * 1000;
@@ -157,7 +157,7 @@ const cacheStorage = {
   remove: e => e.caches.delete(MARK_NAME)
 };
 
-// The HTTP cache keeps an empty static file. only-if-cached answers from the cache or fails, never
+// The HTTP cache keeps a static file with no number in it. only-if-cached answers from the cache or fails, never
 // from the network; a browser that does not know the mode (its Request refuses or drops it) cannot
 // be asked.
 function cachedFileRequest(e) {

@@ -26,8 +26,7 @@ export default {
     "notVisible": "Sahifadan buni bilib bo‘lmaydi: tizim shunday tuzilgan",
     "how": "Bu qanday ishlaydi",
     "danger": "Buning nimasi xavfli?",
-    "action": "Nima qilish kerak",
-    "nothingToDo": "Hech narsa qilish shart emas"
+    "action": "Nima qilish kerak"
   },
   "parties": {
     "nobody": "Hozircha hech kim",
@@ -76,7 +75,6 @@ export default {
     "charging": ", quvvatlanmoqda",
     "timezone": "Vaqt mintaqasi",
     "languages": "Tizim tillari",
-    "localTime": "Qurilmadagi vaqt",
     "os": "Tizim",
     "vendor": "Ishlab chiqaruvchi",
     "arch": "Arxitektura",
@@ -375,14 +373,7 @@ export default {
       "server": "Server nimani ko‘rdi",
       "fingerprint": "Raqamli izlar"
     },
-    "pending": "3\u2011qadamdagi tekshiruvdan so‘ng paydo bo‘ladi",
-    "copy": "Nusxalash uchun bosing",
-    "copied": "Nusxalandi"
-  },
-  "units": {
-    "gb": "GB",
-    "yes": "ha",
-    "no": "yo‘q"
+    "pending": "3\u2011qadamdagi tekshiruvdan so‘ng paydo bo‘ladi"
   },
   "machineNote": "Sahifa rus tilidan Tilmoch yordamida avtomatik ravishda tarjima qilingan, shuning uchun noaniqliklar bo‘lishi mumkin.",
   "footerPrivacy": "Barcha hisob-kitob brauzeringizning o‘zida bajariladi",
