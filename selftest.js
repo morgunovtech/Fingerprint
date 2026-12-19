@@ -1459,7 +1459,7 @@ const waitFor = async (cond, label) => {
     ];
     for (const [userAgent, shown, maker, key] of browsers) {
       assert.equal(device.browserDisplayName({ userAgent }), shown, userAgent);
-      assert.equal(device.browserVendorKey(shown.replace(/\s+\d+$/, '')), maker, shown);
+      assert.equal(device.browserVendorKey(shown.slice(0, shown.lastIndexOf(' '))), maker, shown);
       assert.equal(device.browserStatKey({ userAgent }), key, userAgent);
       const server = parseUA(userAgent);
       assert.equal(`${server.browser} ${server.version}`, key, `the Worker counts ${shown} under the key the page asks for`);

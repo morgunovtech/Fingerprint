@@ -68,7 +68,7 @@ async function trackVisitStats(whoami, env) {
       if (!key) return;
       if (!Object.hasOwn(table, key)) {
         const keys = Object.keys(table);
-        if (keys.length >= MAX_STAT_KEYS) delete table[keys.reduce((least, k) => (table[k] < table[least] ? k : least))];
+        if (keys.length >= MAX_STAT_KEYS) delete table[keys.reduce((least, k) => (table[k] < table[least] ? k : least), keys[0])];
       }
       table[key] = (table[key] || 0) + 1;
     };
