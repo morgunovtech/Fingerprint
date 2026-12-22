@@ -58,7 +58,7 @@ The `<head>` of `index.html` carries the Yandex Webmaster verification meta and 
 
 ## The Worker
 
-`worker/` is the Cloudflare Worker `fingerprint-api` in plain JavaScript, no runtime dependencies: `src/index.js` is the router (`/api/scan`, `/api/speedtest/*`, `/api/stats`, `/api/health`), `src/whoami.js` builds `/api/whoami` and `/api/check` (plain text for `curl`) from the request and decides whether a call is the page's own and is counted (`isPageCheck`), `src/collector.js` runs the `providers/` for a scan, `src/log.js` decides what a log line may say about a failure, `src/cache.js` keeps the scan reports (KV, or a map in memory when the binding is missing, as under `wrangler dev`).
+`worker/` is the Cloudflare Worker `fingerprint-api` in plain JavaScript, no runtime dependencies: `src/index.js` is the router (`/api/scan`, `/api/speedtest/*`, `/api/stats`, `/api/health`), `src/whoami.js` builds `/api/whoami` and `/api/check` (plain text for `curl`) from the request and decides whether a call is the page's own and is counted (`isPageCheck`), `src/collector.js` runs the `providers/` for a scan, `src/log.js` decides what a log line may say about a failure, `src/cache.js` keeps the scan reports (KV, or a map in memory when the binding is missing; `wrangler dev` simulates KV locally).
 
 Workers KV holds the scan cache (one hour), the stats and the rate limit (60 requests per minute per IP). `/api/health` is answered before the limit and makes no KV call (since 4.4.1): the uptime monitor's probe every five minutes must not spend the account's daily KV writes.
 
