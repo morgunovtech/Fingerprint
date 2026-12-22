@@ -13,7 +13,7 @@ Don't open a public issue for them. You get a first answer within a week.
 - The page at https://fprint.morgunov.tech (`/`, `/en/`, `/uz/`) and its code in `site/`.
 - The Worker API at `/api/` (`worker/`) and the Pages Function in `functions/`.
 
-The page computes everything in the browser and sends only what the README's «Privacy» section names; a way to make it send, store or reveal more is in scope.
+The page computes everything in the browser and sends only what the README's «Privacy» section names ([in full](docs/privacy.md)); a way to make it send, store or reveal more is in scope.
 
 ## Supported versions
 
