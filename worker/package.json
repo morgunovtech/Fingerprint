@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "c8": "^12.0.0",
-    "wrangler": "^4.174.0"
+    "wrangler": "^4.176.2"
   },
   "overrides": {
     "glob": "^14.0.6",
