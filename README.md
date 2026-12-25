@@ -1,10 +1,20 @@
 # Fingerprint
 
-A browser privacy check: what gets learned about you while a website opens — six steps from switching on your laptop to a loaded page, on your real data and in plain words, and what to do at each step.
+See what a website can learn about you, in the browser you are using right now. Six steps, from switching on your laptop to a loaded page: what was measured, who learns it, and one thing you can do about it at each step.
 
 **Live:** https://fprint.morgunov.tech (in English: https://fprint.morgunov.tech/en/, in Uzbek: https://fprint.morgunov.tech/uz/) · **API:** https://fprint.morgunov.tech/api/ · **License:** [MIT](LICENSE) · 🇷🇺 [По-русски](README.ru.md)
 
 [![Fingerprint in English: the title, the intro and step 1 “You opened your laptop” with the device passport measured in the browser. The data is made up: an emulated MacBook Air, time zone Europe/Berlin](docs/images/screenshot-en.png)](https://fprint.morgunov.tech/en/)
+
+Free, no sign-up, nothing to install: [open the page](https://fprint.morgunov.tech/en/).
+
+**Good to know before you start**
+
+- **It shows signs, not proof.** The device model, the system, where an IP is and whether a VPN is on are worked out from what the browser and the network say, and can be wrong.
+- **Leak tests ask other services**, so they run only after you agree. A service that did not answer is shown as "No answer", never as "no leak".
+- **Clearing cookies does not make you untraceable**, and neither does this page: it explains, it does not protect.
+
+**Checked on 2026-12-25** on the live site, by a script in Chrome, 375 and 1280 px wide, in all three languages: the pages open without errors; before you press anything the page asks only for its own files, the styles and fonts from s.morgunov.tech and the shared counter; the leak services are asked only after "Yes, run them". **Not checked:** Safari, a real phone, and the fallback IP services, which need the Worker to be down.
 
 ## What it does
 
