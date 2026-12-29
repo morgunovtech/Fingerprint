@@ -2,6 +2,14 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.8.1 — 2026-12-29
+
+A page saved on a phone keeps its look when the server answers with an error.
+
+- **An error's page no longer passes for a stylesheet** (`stylesheetText` in `site/src/share.js`): at a 404, 429 or 503 the saved copy keeps the link to the stylesheet, as it already did when the network failed. Before, the text of the error went into the copy instead of the styles.
+- `selftest.js` reads every candidate of a `srcset`, also one that follows a comma with no space, when it checks that a page loads nothing from another host. No page has a `srcset` today.
+- Version 4.8.1 in the page, the Worker and the asset addresses (`?v=4.8.1`). In the Worker only the version changed.
+
 ## 4.8.0 — 2026-12-29
 
 Opening the page now contacts no host but its own: the styles and fonts, which loaded from the author's other site, are files of this one.
