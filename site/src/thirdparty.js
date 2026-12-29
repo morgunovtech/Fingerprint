@@ -1,11 +1,12 @@
 // Tests with third-party services, after step 6: a DNS leak test through ipleak.net, an IPv6 check
-// through ipify and a WebRTC check with Cloudflare's STUN server. These are the only requests of
-// the page to hosts other than its own and s.morgunov.tech, and they go out only from the button
+// through ipify and a WebRTC check with Cloudflare's STUN server. They go out only from the button
 // "Yes, run them" (app.js, handleThirdParty), never at start-up; the block names every host and what
-// it sees before the button. The consent is not stored: a reload asks again. The answers stay in
-// memory, like everything else the page computes. Requests carry no cookies and no Referer.
+// it sees before the button. The page asks other hosts in one more case: the public IP services of
+// network.js, when the Worker does not answer the button of step 3. The consent is not stored: a
+// reload asks again. The answers stay in memory, like everything else the page computes. Requests
+// carry no cookies and no Referer.
 
-import { fetchWithTimeout } from './network.js?v=4.7.5';
+import { fetchWithTimeout } from './network.js?v=4.8.0';
 
 export const IPLEAK = 'https://ipleak.net';
 export const IPV6_URL = 'https://api6.ipify.org?format=json';

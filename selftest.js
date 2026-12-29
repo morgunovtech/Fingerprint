@@ -65,11 +65,62 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
     assert.ok(manifest.pages.includes('site/index.html'), 'ds-sync keeps the pins of index.html');
   }
   assert.ok(read('site/ds/v1/chrome.js').startsWith('/* morgunov.tech design system — v1 — chrome.js'), 'ds/v1/chrome.js is the design system\'s file');
-  // The morgunov.tech design system from its origin, fonts → tokens → base → components, pinned by
-  // content hash, then the page's own stylesheet; 404.html links the same four files with the same hashes.
+  // The morgunov.tech design system, copies on this origin (4.8.0): fonts → tokens → base → components,
+  // each named by the hash of the copy, then the page's own stylesheet; 404.html links the same four.
   const sheets = [...head.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)].map(m => m[1]);
-  assert.deepEqual(sheets.map(href => href.replace(/\?v=[0-9a-f]{8}$/, '')), ['https://s.morgunov.tech/ds/v1/fonts.css', 'https://s.morgunov.tech/ds/v1/tokens.css', 'https://s.morgunov.tech/ds/v1/base.css', 'https://s.morgunov.tech/ds/v1/components.css', `/assets/app.css?v=${APP_VERSION}`], sheets.join(' '));
-  assert.ok(sheets.slice(0, 4).every(href => /\?v=[0-9a-f]{8}$/.test(href)), 'the design-system files are pinned by content hash');
+  assert.deepEqual(sheets.map(href => href.replace(/\?v=[0-9a-f]{8}$/, '')), ['/ds/v1/fonts.css', '/ds/v1/tokens.css', '/ds/v1/base.css', '/ds/v1/components.css', `/assets/app.css?v=${APP_VERSION}`], sheets.join(' '));
+  for (const href of sheets.slice(0, 4)) assert.ok(href.endsWith(`?v=${hashOf(href.slice(1).split('?')[0])}`), `${href} is pinned by the hash of the copy`);
+  // Nothing a page loads by itself comes from another host: every tag that fetches is read whole,
+  // whatever the order of its attributes, and no stylesheet, inline or a file, holds an address with
+  // a host, in url() or in @import. Every font fonts.css names is a file here, pinned in ds.json.
+  const foreignCss = css => css.replace(/\/\*[\s\S]*?\*\//g, '').match(/(?:https?:)?\/\/[^\s'")]+/i)?.[0];
+  const loadsOf = text => {
+    const markup = text.replace(/<!--[\s\S]*?-->/g, '');
+    const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))?.slice(1).find(value => value !== undefined);
+    const links = (markup.match(/<link\b[^>]*>/gi) ?? []).filter(tag => !/^(?:canonical|alternate|author|license|me)$/i.test(attribute(tag, 'rel') ?? '')).map(tag => attribute(tag, 'href'));
+    const sources = (markup.match(/<(?:script|img|iframe|source|video|audio|embed|object|input)\b[^>]*>/gi) ?? []).flatMap(tag => [...['src', 'poster', 'data'].map(name => attribute(tag, name)), ...(attribute(tag, 'srcset') ?? '').split(/,\s+/).filter(Boolean).map(candidate => candidate.trim().split(/\s+/)[0])]);
+    return [...links, ...sources].filter(address => address !== undefined);
+  };
+  const isForeign = address => !/^(?:\/(?!\/)|data:)/.test(address);
+  for (const file of ['site/index.html', 'site/en/index.html', 'site/uz/index.html', 'site/404.html']) {
+    const loads = loadsOf(read(file));
+    assert.ok(loads.length >= 7, `${file}: the files it loads were found`);
+    assert.deepEqual(loads.filter(isForeign), [], `${file} loads everything from its own origin`);
+    for (const [, css] of read(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) assert.equal(foreignCss(css), undefined, `${file}: an inline style names no host`);
+  }
+  // The check itself sees what it is for.
+  assert.deepEqual(loadsOf('<link href="https://a.example/x.css" rel="stylesheet"><script async src=//b.example/x.js></script><img srcset="/local.png 1x, https://d.example/a.png 2x"><link rel="canonical" href="https://c.example/">').filter(isForeign), ['https://a.example/x.css', '//b.example/x.js', 'https://d.example/a.png']);
+  assert.equal(foreignCss('/* https://a.example */ @import "https://b.example/x.css";'), 'https://b.example/x.css');
+  // site/_headers keeps a font for a year and its address has no ?v=, so new bytes need a new name:
+  // a returning visitor would keep the old file. A sync that changes a font under its name fails here.
+  const FONTS = {
+      'plex-mono-cyr-400.woff2': '9836f315',
+      'plex-mono-cyr-500.woff2': 'caa0275b',
+      'plex-mono-latin-400.woff2': 'bb87500e',
+      'plex-mono-latin-500.woff2': 'd32f0e07',
+      'plex-sans-cyr-400.woff2': 'e24ab12d',
+      'plex-sans-cyr-400-italic.woff2': '1cff7334',
+      'plex-sans-cyr-500.woff2': '36c96e59',
+      'plex-sans-cyr-600.woff2': '76fa1c68',
+      'plex-sans-cyr-600-italic.woff2': 'bd917e66',
+      'plex-sans-latin-400.woff2': '24828974',
+      'plex-sans-latin-400-italic.woff2': '7a4e432a',
+      'plex-sans-latin-500.woff2': '4d42c785',
+      'plex-sans-latin-600.woff2': '90d9c226',
+      'plex-sans-latin-600-italic.woff2': 'e24fdbeb',
+  };
+  {
+    const manifest = JSON.parse(read('ds.json'));
+    assert.ok(!('links' in manifest), 'ds.json: no file of the layer is loaded from its origin');
+    const fonts = [...read('site/ds/v1/fonts.css').matchAll(/url\(\s*['"]?([^'")]+)/g)].map(m => m[1]);
+    assert.ok(fonts.length > 0, 'fonts.css names its fonts');
+    for (const address of fonts) {
+      assert.equal(manifest.files[address.slice(1)], hashOf(address.slice(1)), `${address} is a copy pinned in ds.json`);
+      assert.equal(FONTS[address.replace('/fonts/', '')], hashOf(address.slice(1)), `${address}: a font with other bytes takes a new name`);
+    }
+    for (const [, address] of head.matchAll(/<link rel="preload" as="font"[^>]*? href="([^"]+)"/g)) assert.ok(fonts.includes(address), `${address}: the preloaded font is one fonts.css names`);
+    for (const file of ['fonts', 'tokens', 'base', 'components'].map(name => `site/ds/v1/${name}.css`).concat('site/assets/app.css')) assert.equal(foreignCss(read(file)), undefined, `${file} names no host`);
+  }
   const notFound = read('site/404.html');
   assert.deepEqual([...notFound.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)].map(m => m[1]), sheets.slice(0, 4), '404.html: the same design-system files');
   assert.ok(notFound.includes(`${themeScript}</script>`), '404.html loads the same theme-init.js');
@@ -176,6 +227,10 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   for (const prefix of ['/src/*', '/assets/*']) {
     assert.ok(headersFile.includes(`\n${prefix}\n  Cache-Control: public, max-age=0, must-revalidate\n`), `_headers: ${prefix} revalidates on every visit`);
   }
+  // The layer's files are named by their hash and kept for a year; a saved page, which has no origin,
+  // may still read the fonts (snapshotHtml in site/src/share.js).
+  assert.ok(headersFile.includes('\n/ds/v1/*\n  Cache-Control: public, max-age=31536000, immutable\n'), '_headers: /ds/v1/*');
+  assert.ok(headersFile.includes('\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n  Access-Control-Allow-Origin: *\n'), '_headers: /fonts/*');
   const data = JSON.parse(blocks[0][1]);
   assert.equal(data['@type'], 'WebApplication');
   assert.equal(data.url, head.match(/<link rel="canonical" href="([^"]+)"/)[1]);
@@ -1375,6 +1430,13 @@ const waitFor = async (cond, label) => {
   const device = await import(moduleUrl('./site/src/device.js'));
   const network = await import(moduleUrl('./site/src/network.js'));
   const share = await import(moduleUrl('./site/src/share.js'));
+  // A page saved to a disk takes every font from this site, whatever the quotes; a data: address stays.
+  {
+    const saved = share.withOrigin(read('site/ds/v1/fonts.css'), 'https://fprint.morgunov.tech');
+    const addresses = [...saved.matchAll(/url\(\s*['"]?([^'")]+)/g)].map(m => m[1]);
+    assert.ok(addresses.length > 0 && addresses.every(address => address.startsWith('https://fprint.morgunov.tech/fonts/')), addresses.join(' '));
+    assert.equal(share.withOrigin("url(/a) url('/b') url(data:x)", 'https://o'), "url(https://o/a) url('https://o/b') url(data:x)");
+  }
   const { state, snapshot } = await import(moduleUrl('./site/src/state.js'));
   const { readMarks, leaveMark, removeMark, freshMark, MARK_LIFETIME } = await import(moduleUrl('./site/src/supercookie.js'));
   const { I18N } = await import(moduleUrl('./site/src/i18n/index.js'));

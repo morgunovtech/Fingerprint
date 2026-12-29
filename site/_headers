@@ -20,6 +20,17 @@
 /assets/*
   Cache-Control: public, max-age=0, must-revalidate
 
+# The design system's files, named by content hash (?v= in the pages, ds.json), and its fonts, whose
+# files never change under a name: kept for a year, as s.morgunov.tech, where they come from, does.
+# A page saved to a disk («Save» on a phone, site/src/share.js) has no origin of its own and still
+# loads its fonts from here, which a browser allows only with the second header.
+/ds/v1/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+
 # The site lives at https://fprint.morgunov.tech. The technical Pages hosts
 # (fingerprint-66l.pages.dev and the per-deployment preview hosts) stay out of search results;
 # on fingerprint-66l.pages.dev the pages themselves redirect to the site (functions/_middleware.js).
@@ -30,11 +41,11 @@ https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
 
 # A 64 KB file of random bytes for the reachability probe
-# (Tofs_DevOps_bot/probe/probe.py). No file of the page is heavy enough to
-# show a connection that a provider cuts after the first 16 KB: the largest
-# is about 10 KB compressed (all of them together, some 90 KB). The probe
-# downloads this file to see whether a response of a real size arrives
-# whole. Nothing links to it and no visitor loads it.
+# (Tofs_DevOps_bot/probe/probe.py). A provider that cuts a connection after
+# the first 16 KB lets most of the page through: its scripts and styles are
+# about 10 KB each at most, compressed, and only some of the fonts are
+# heavier. The probe downloads this file to see whether a response of a real
+# size arrives whole. Nothing links to it and no visitor loads it.
 /probe-64k.bin
   X-Robots-Tag: noindex
   Cache-Control: no-store
