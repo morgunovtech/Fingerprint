@@ -73,9 +73,11 @@ async function snapshotHtml() {
   const doc = document.documentElement.cloneNode(true);
   doc.querySelectorAll('script, link[rel="preload"]').forEach(el => el.remove());
   for (const link of doc.querySelectorAll('link[rel="stylesheet"]')) {
+    // Absolute before the fetch: a link kept because the fetch failed still works from a disk.
+    const href = new URL(link.getAttribute('href'), window.location.href);
+    link.setAttribute('href', href.href);
     try {
-      const href = link.getAttribute('href');
-      const css = withOrigin(await (await fetch(href)).text(), new URL(href, window.location.href).origin);
+      const css = withOrigin(await (await fetch(href)).text(), href.origin);
       const style = document.createElement('style');
       style.textContent = css;
       link.replaceWith(style);

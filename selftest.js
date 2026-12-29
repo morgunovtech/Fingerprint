@@ -78,7 +78,7 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
     const markup = text.replace(/<!--[\s\S]*?-->/g, '');
     const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))?.slice(1).find(value => value !== undefined);
     const links = (markup.match(/<link\b[^>]*>/gi) ?? []).filter(tag => !/^(?:canonical|alternate|author|license|me)$/i.test(attribute(tag, 'rel') ?? '')).map(tag => attribute(tag, 'href'));
-    const sources = (markup.match(/<(?:script|img|iframe|source|video|audio|embed|object|input)\b[^>]*>/gi) ?? []).flatMap(tag => ['src', 'srcset', 'poster', 'data'].map(name => attribute(tag, name)));
+    const sources = (markup.match(/<(?:script|img|iframe|source|video|audio|embed|object|input)\b[^>]*>/gi) ?? []).flatMap(tag => [...['src', 'poster', 'data'].map(name => attribute(tag, name)), ...(attribute(tag, 'srcset') ?? '').split(/,\s+/).filter(Boolean).map(candidate => candidate.trim().split(/\s+/)[0])]);
     return [...links, ...sources].filter(address => address !== undefined);
   };
   const isForeign = address => !/^(?:\/(?!\/)|data:)/.test(address);
@@ -89,7 +89,7 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
     for (const [, css] of read(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) assert.equal(foreignCss(css), undefined, `${file}: an inline style names no host`);
   }
   // The check itself sees what it is for.
-  assert.deepEqual(loadsOf('<link href="https://a.example/x.css" rel="stylesheet"><script async src=//b.example/x.js></script><link rel="canonical" href="https://c.example/">').filter(isForeign), ['https://a.example/x.css', '//b.example/x.js']);
+  assert.deepEqual(loadsOf('<link href="https://a.example/x.css" rel="stylesheet"><script async src=//b.example/x.js></script><img srcset="/local.png 1x, https://d.example/a.png 2x"><link rel="canonical" href="https://c.example/">').filter(isForeign), ['https://a.example/x.css', '//b.example/x.js', 'https://d.example/a.png']);
   assert.equal(foreignCss('/* https://a.example */ @import "https://b.example/x.css";'), 'https://b.example/x.css');
   // site/_headers keeps a font for a year and its address has no ?v=, so new bytes need a new name:
   // a returning visitor would keep the old file. A sync that changes a font under its name fails here.
