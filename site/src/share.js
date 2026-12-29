@@ -1,10 +1,10 @@
 // The "Share" and "Print / Save" buttons.
 
-import { CANONICAL_URL } from './config.js?v=4.8.0';
-import { copyText } from './dom.js?v=4.8.0';
-import { state } from './state.js?v=4.8.0';
-import { textsFor } from './i18n/index.js?v=4.8.0';
-import { IS_IOS, IS_ANDROID } from './signals.js?v=4.8.0';
+import { CANONICAL_URL } from './config.js?v=4.8.1';
+import { copyText } from './dom.js?v=4.8.1';
+import { state } from './state.js?v=4.8.1';
+import { textsFor } from './i18n/index.js?v=4.8.1';
+import { IS_IOS, IS_ANDROID } from './signals.js?v=4.8.1';
 
 // The page's own address without index.html or a trailing slash, for the share text.
 export function resolveShareUrl() {
@@ -66,6 +66,14 @@ export async function handleShareClick(clicked) {
 // any origin read /fonts/*).
 export const withOrigin = (css, origin) => css.replace(/url\((['"]?)\//g, `url($1${origin}/`);
 
+// An error's page (404, 429, 503) is an answer too, and fetch does not throw at it: it must not
+// pass for a stylesheet.
+export async function stylesheetText(href, load = fetch) {
+  const resp = await load(href);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return withOrigin(await resp.text(), href.origin);
+}
+
 // A static copy of the page as it is now: the stylesheet inlined, the scripts dropped, so the
 // saved file shows this walk instead of running a new one. The font preloads go with them: their
 // addresses are this site's paths, which a file on a disk does not have.
@@ -77,7 +85,7 @@ async function snapshotHtml() {
     const href = new URL(link.getAttribute('href'), window.location.href);
     link.setAttribute('href', href.href);
     try {
-      const css = withOrigin(await (await fetch(href)).text(), href.origin);
+      const css = await stylesheetText(href);
       const style = document.createElement('style');
       style.textContent = css;
       link.replaceWith(style);

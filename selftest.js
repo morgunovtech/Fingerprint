@@ -74,11 +74,14 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   // whatever the order of its attributes, and no stylesheet, inline or a file, holds an address with
   // a host, in url() or in @import. Every font fonts.css names is a file here, pinned in ds.json.
   const foreignCss = css => css.replace(/\/\*[\s\S]*?\*\//g, '').match(/(?:https?:)?\/\/[^\s'")]+/i)?.[0];
+  // A candidate is an address up to a space, then a descriptor up to a comma: the next one may follow
+  // that comma with no space, while a comma inside an address belongs to it.
+  const srcsetOf = srcset => [...srcset.matchAll(/[\s,]*(\S*[^\s,])(?:\s[^,]*)?(?:,|$)/g)].map(m => m[1]);
   const loadsOf = text => {
     const markup = text.replace(/<!--[\s\S]*?-->/g, '');
     const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))?.slice(1).find(value => value !== undefined);
     const links = (markup.match(/<link\b[^>]*>/gi) ?? []).filter(tag => !/^(?:canonical|alternate|author|license|me)$/i.test(attribute(tag, 'rel') ?? '')).map(tag => attribute(tag, 'href'));
-    const sources = (markup.match(/<(?:script|img|iframe|source|video|audio|embed|object|input)\b[^>]*>/gi) ?? []).flatMap(tag => [...['src', 'poster', 'data'].map(name => attribute(tag, name)), ...(attribute(tag, 'srcset') ?? '').split(/,\s+/).filter(Boolean).map(candidate => candidate.trim().split(/\s+/)[0])]);
+    const sources = (markup.match(/<(?:script|img|iframe|source|video|audio|embed|object|input)\b[^>]*>/gi) ?? []).flatMap(tag => [...['src', 'poster', 'data'].map(name => attribute(tag, name)), ...srcsetOf(attribute(tag, 'srcset') ?? '')]);
     return [...links, ...sources].filter(address => address !== undefined);
   };
   const isForeign = address => !/^(?:\/(?!\/)|data:)/.test(address);
@@ -90,6 +93,7 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   }
   // The check itself sees what it is for.
   assert.deepEqual(loadsOf('<link href="https://a.example/x.css" rel="stylesheet"><script async src=//b.example/x.js></script><img srcset="/local.png 1x, https://d.example/a.png 2x"><link rel="canonical" href="https://c.example/">').filter(isForeign), ['https://a.example/x.css', '//b.example/x.js', 'https://d.example/a.png']);
+  assert.deepEqual(srcsetOf('/a.png 1x,https://d.example/b.png 2x, /c,d.png 3x,\n/e.png'), ['/a.png', 'https://d.example/b.png', '/c,d.png', '/e.png']);
   assert.equal(foreignCss('/* https://a.example */ @import "https://b.example/x.css";'), 'https://b.example/x.css');
   // site/_headers keeps a font for a year and its address has no ?v=, so new bytes need a new name:
   // a returning visitor would keep the old file. A sync that changes a font under its name fails here.
@@ -1436,6 +1440,11 @@ const waitFor = async (cond, label) => {
     const addresses = [...saved.matchAll(/url\(\s*['"]?([^'")]+)/g)].map(m => m[1]);
     assert.ok(addresses.length > 0 && addresses.every(address => address.startsWith('https://fprint.morgunov.tech/fonts/')), addresses.join(' '));
     assert.equal(share.withOrigin("url(/a) url('/b') url(data:x)", 'https://o'), "url(https://o/a) url('https://o/b') url(data:x)");
+    // Only a stylesheet the server really gave is inlined: at an error snapshotHtml keeps the link.
+    const sheet = new URL('https://fprint.morgunov.tech/assets/app.css');
+    const answer = (body, status) => async () => new Response(body, { status });
+    assert.equal(await share.stylesheetText(sheet, answer('a{src:url(/f)}', 200)), 'a{src:url(https://fprint.morgunov.tech/f)}');
+    for (const status of [404, 429, 503]) await assert.rejects(share.stylesheetText(sheet, answer('<h1>error</h1>', status)), new RegExp(`HTTP ${status}`), `an answer ${status} is not a stylesheet`);
   }
   const { state, snapshot } = await import(moduleUrl('./site/src/state.js'));
   const { readMarks, leaveMark, removeMark, freshMark, MARK_LIFETIME } = await import(moduleUrl('./site/src/supercookie.js'));

@@ -4,8 +4,8 @@
 // Here are only what is written by hand: the functions with grammar or branches of their own and the
 // intro (Tilmoch's words of 4.7.0, element by element). Keys are the same in ru, en and uz;
 // selftest.js checks that.
-import strings from './uz.strings.js?v=4.8.0';
-import { dictionary } from './dictionary.js?v=4.8.0';
+import strings from './uz.strings.js?v=4.8.1';
+import { dictionary } from './dictionary.js?v=4.8.1';
 
 export default dictionary(strings, {
   introRichHtml: /* html */`
