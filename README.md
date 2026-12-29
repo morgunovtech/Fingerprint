@@ -14,7 +14,7 @@ Free, no sign-up, nothing to install: [open the page](https://fprint.morgunov.te
 - **Leak tests ask other services**, so they run only after you agree. A service that did not answer is shown as "No answer", never as "no leak".
 - **Clearing cookies does not make you untraceable**, and neither does this page: it explains, it does not protect.
 
-**Checked on 2026-12-25** on the live site, by a script in Chrome, 375 and 1280 px wide, in all three languages: the pages open without errors; before you press anything the page asks only for its own files, the styles and fonts from s.morgunov.tech and the shared counter; the leak services are asked only after "Yes, run them". **Not checked:** Safari, a real phone, and the fallback IP services, which need the Worker to be down.
+**Checked on 2026-12-25** on the live site, by a script in Chrome, 375 and 1280 px wide, in all three languages: the pages open without errors; before you press anything the page asks only for its own files and the shared counter (the styles and fonts, then still loaded from the author's s.morgunov.tech, are its own files since 4.8.0); the leak services are asked only after "Yes, run them". **Not checked:** Safari, a real phone, and the fallback IP services, which need the Worker to be down.
 
 ## What it does
 
@@ -44,7 +44,6 @@ The device, browser and fingerprint rows are computed in your browser; the netwo
 | When | What goes out | Who sees it |
 | --- | --- | --- |
 | The page opens | Requests for the page's files and for the total counters | Cloudflare, which hosts the site |
-| The page opens | Requests for stylesheets and fonts | s.morgunov.tech, the author's own site: your IP and browser, as any server; no cookies |
 | You press "See what the provider sees" (step 3) | Two requests to the site's own Worker, which looks up your IP | The Worker, and ipquery.io for the location and provider (ipinfo.io as fallback) |
 | The same button, only if the Worker is down | A direct request for your IP | ipapi.co and freeipapi.com, then ipify.org and myip.com |
 | You press "Leave a mark" (step 6) | One request for a small file that is the same for everyone | Cloudflare; the random number of the mark is a cookie too, so it goes with requests to this site, where nothing reads or keeps it |
@@ -83,7 +82,7 @@ All the endpoints: [docs/api.md](docs/api.md).
 - **`site/`**: the page, plain HTML, CSS and ES modules, with no build on deploy, no framework and no npm. Each language has its own files of strings; `/en/` and `/uz/` are built from the Russian page before deploy and committed.
 - **`worker/`**: the API, a Cloudflare Worker in plain JavaScript without runtime dependencies, with Workers KV for the cache, the totals and the rate limit.
 - **`functions/`**: one Cloudflare Pages middleware (the build header and the redirect from the technical host).
-- **Design:** the [morgunov.tech design system](https://github.com/morgunovtech/about-me-page): its styles load from s.morgunov.tech, its scripts are copied here, and both are pinned by hash in `ds.json`.
+- **Design:** the [morgunov.tech design system](https://github.com/morgunovtech/about-me-page): its styles, fonts and scripts are copied here and pinned by hash in `ds.json`. The IBM Plex fonts are © IBM Corp., under the [SIL Open Font License 1.1](site/fonts/OFL.txt).
 
 File by file, with the reasons: [docs/architecture.md](docs/architecture.md).
 

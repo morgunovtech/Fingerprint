@@ -4,8 +4,8 @@
 // Here are only what is written by hand: the functions with grammar or branches of their own and the
 // intro (Tilmoch's words of 4.7.0, element by element). Keys are the same in ru, en and uz;
 // selftest.js checks that.
-import strings from './uz.strings.js?v=4.7.5';
-import { dictionary } from './dictionary.js?v=4.7.5';
+import strings from './uz.strings.js?v=4.8.0';
+import { dictionary } from './dictionary.js?v=4.8.0';
 
 export default dictionary(strings, {
   introRichHtml: /* html */`
@@ -17,7 +17,6 @@ export default dictionary(strings, {
           <ul class="fp-list">
             <li>Sahifa ochilganda — Cloudflare’dagi serverimizga umumiy statistika bo‘yicha so‘rov yuboriladi. Har qanday server kabi, u ham IP-manzilingiz va brauzeringizni ko‘radi.</li>
             <li>3-qadamdagi tugma bosilganda — serverimizga so‘rovlar yuboriladi. U IP-manzilingiz, provayderingiz va sarlavhalaringizni ko‘rsatadi hamda IP-manzilni ipquery.io (zaxiradagisi — ipinfo.io) va Google DNS orqali tekshiradi. Hisobot sizning IP-manzilingiz ostida bir soat davomida saqlanadi; anonim statistikaga (brauzer, OT, mamlakat) IP kiritilmaydi. Agar serverimiz ishlamay qolsa, brauzer ommaviy IP-xizmatlariga to‘g‘ridan-to‘g‘ri murojaat qiladi (ipapi.co, freeipapi.com, ipify.org, myip.com).</li>
-            <li>morgunov.tech dizayn tizimining shriftlari va uslublar jadvali — muallifning s.morgunov.tech saytidan olinadi: har qanday server kabi u ham IP-manzilingiz va brauzeringizni ko‘radi, biroq cookie o‘rnatmaydi va tahlil (analitika) olib bormaydi. Bu so‘rovlar raqamli iz (barmoq izi) haqida hech qanday ma’lumot tashimaydi.</li>
             <li>6-qadamdagi «Belgi qoldirish» tugmasi bosilganda — ularning qaysi biri cookie tozalanishidan omon qolishini ko‘rsatish uchun brauzeringizning beshta joyiga bir sutkaga bittadan tasodifiy son yoziladi. U hech qayerga yuborilmaydi: faqat belgisi bor cookie har qanday cookie kabi ushbu sayt serveriga so‘rovlar bilan birga boradi, xolos; server esa uni o‘qimaydi ham, saqlamaydi ham.</li>
             <li>6-qadamdan so‘ng tashqi xizmatlar bilan tekshirish blokidagi «Ha, ishga tushirish» tugmasi bosilganda — ipleak.net (DNS sizib chiqishini tekshirish, AirVPN xizmati), ipify (IPv6) va Cloudflare’ning STUN-serveriga (WebRTC) so‘rovlar yuboriladi. Ular IP-manzilingiz va brauzeringizni, ipleak.net esa bundan tashqari DNS-serverlaringiz manzillarini ham ko‘radi. Tugma bosilguniga qadar sahifa ularga murojaat qilmaydi; rozilik saqlanib qolmaydi.</li>
           </ul>

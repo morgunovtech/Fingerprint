@@ -1,7 +1,7 @@
 // Collects what the browser reveals without asking (the "basic" signals) and hashes the
 // combination. Everything here stays in memory; nothing is sent anywhere.
 
-import { snapshot } from './state.js?v=4.7.5';
+import { snapshot } from './state.js?v=4.8.0';
 
 const TEXT_ENCODER = new TextEncoder();
 
@@ -249,9 +249,9 @@ export function netInfo() {
 const TRACKER_PATTERNS = ['analytics', 'googletagmanager', 'doubleclick', 'facebook', 'pixel', 'metrics', 'metrika', 'hotjar', 'mixpanel', 'segment', 'amplitude', 'sentry', 'datadog', 'newrelic', 'bugsnag', 'smartlook', 'fullstory', 'clarity', 'telemetry', 'tracking', 'yandex', 'googleads', 'statcounter', 'plausible'];
 
 // Third-party hosts this page itself loaded (from the resource timing entries): fonts, anything
-// that looks like a tracker, and everything else. On this site that is one host, s.morgunov.tech:
-// the design system's stylesheets and the font files they name — as many of them as had loaded
-// by the time the snapshot was taken. A font is known by its file: the browser reports what asked
+// that looks like a tracker, and everything else. On this site there are none before a button is
+// pressed: since 4.8.0 the design system's stylesheets and fonts are this origin's own files. What
+// is found here was added by something else — an extension, a proxy. A font is known by its file: the browser reports what asked
 // for it ("css", "link"), and no browser reports "font" — the value this looked for until 4.7.5.
 function collectExposureData() {
   const fonts = new Set(), trackers = new Set(), resources = new Set();

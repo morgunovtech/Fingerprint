@@ -29,9 +29,6 @@ export default {
               through ipquery.io (ipinfo.io as fallback) and Google DNS. The report is kept under your IP for an hour;
               the anonymous statistics (browser, OS, country) do not include the IP. If our server is down, the browser asks
               public IP services directly (ipapi.co, freeipapi.com, ipify.org, myip.com).</li>
-            <li>The fonts and stylesheets of the morgunov.tech design system come from s.morgunov.tech, the author's
-              own site: like any server it sees your IP address and browser, but it sets no cookies and runs no
-              analytics. Those requests carry nothing about your fingerprint.</li>
             <li>On “Leave a mark” at step 6: one random number, kept for a day in five places of your browser, to show
               which of them survive clearing cookies. It is sent nowhere; only the cookie copy goes, as every cookie does,
               with requests to this site’s server, which neither reads nor keeps it.</li>

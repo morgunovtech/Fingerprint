@@ -1,10 +1,10 @@
 // The "Share" and "Print / Save" buttons.
 
-import { CANONICAL_URL } from './config.js?v=4.7.5';
-import { copyText } from './dom.js?v=4.7.5';
-import { state } from './state.js?v=4.7.5';
-import { textsFor } from './i18n/index.js?v=4.7.5';
-import { IS_IOS, IS_ANDROID } from './signals.js?v=4.7.5';
+import { CANONICAL_URL } from './config.js?v=4.8.0';
+import { copyText } from './dom.js?v=4.8.0';
+import { state } from './state.js?v=4.8.0';
+import { textsFor } from './i18n/index.js?v=4.8.0';
+import { IS_IOS, IS_ANDROID } from './signals.js?v=4.8.0';
 
 // The page's own address without index.html or a trailing slash, for the share text.
 export function resolveShareUrl() {
@@ -61,19 +61,21 @@ export async function handleShareClick(clicked) {
   }
 }
 
+// fonts.css names its fonts by absolute path, which a file on a disk does not have: in the saved
+// page those paths get this site's origin, so the fonts still load (site/_headers lets a page of
+// any origin read /fonts/*).
+export const withOrigin = (css, origin) => css.replace(/url\((['"]?)\//g, `url($1${origin}/`);
+
 // A static copy of the page as it is now: the stylesheet inlined, the scripts dropped, so the
-// saved file shows this walk instead of running a new one.
+// saved file shows this walk instead of running a new one. The font preloads go with them: their
+// addresses are this site's paths, which a file on a disk does not have.
 async function snapshotHtml() {
   const doc = document.documentElement.cloneNode(true);
-  doc.querySelectorAll('script').forEach(el => el.remove());
+  doc.querySelectorAll('script, link[rel="preload"]').forEach(el => el.remove());
   for (const link of doc.querySelectorAll('link[rel="stylesheet"]')) {
     try {
       const href = link.getAttribute('href');
-      let css = await (await fetch(href)).text();
-      // The design system's stylesheets come from s.morgunov.tech and name their fonts by absolute
-      // path; in the saved file those paths get the stylesheet's origin, so the fonts still load.
-      const origin = new URL(href, window.location.href).origin;
-      if (origin !== window.location.origin) css = css.replace(/url\((['"]?)\//g, `url($1${origin}/`);
+      const css = withOrigin(await (await fetch(href)).text(), new URL(href, window.location.href).origin);
       const style = document.createElement('style');
       style.textContent = css;
       link.replaceWith(style);
