@@ -116,7 +116,7 @@ What the self-test covers, and how versions work: [docs/development.md](docs/dev
 ## Deploy
 
 - **Site:** Cloudflare Pages deploys `main` and serves `site/`.
-- **Worker:** by hand, `cd worker && npm run deploy`.
+- **Worker:** CI deploys it from `main` after green checks, when `worker/` changed.
 
 The service needs no secrets. Settings, and how to run your own copy: [docs/deploy.md](docs/deploy.md).
 

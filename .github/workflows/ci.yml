@@ -8,9 +8,9 @@ on:
   # GITHUB_TOKEN starts none.
   workflow_dispatch:
 
-# A read-only token for every job: nothing here pushes, comments or publishes. The SonarCloud
-# scan signs in with its own SONAR_TOKEN and the Worker build is a dry run; the `secrets` job
-# adds what it needs by itself.
+# A read-only token for every job: nothing here pushes or comments. The SonarCloud scan signs in
+# with its own SONAR_TOKEN, the `secrets` job adds what it needs by itself, and the only job that
+# publishes, `deploy-worker`, has a Cloudflare token of its own.
 permissions:
   contents: read
 
@@ -77,3 +77,50 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: morgunovtech/ci/secrets@34cd7665a4347d0c2c69411bf2c4168477c91638 # v0.4.2
+
+  # The Worker (fingerprint-api) goes live by itself: after the checks above are green on main and
+  # only when the push changed worker/. «Run workflow» on main deploys it whatever changed.
+  # The token lives in the environment `worker`, which only main may use: a branch, a fork or a
+  # Dependabot PR never sees it. Without the token the job says so and stays green.
+  deploy-worker:
+    name: deploy worker
+    needs: [check, secrets]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: worker
+    # One at a time, and a started one is never cut short.
+    concurrency:
+      group: deploy-worker
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: What is there to deploy
+        id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && git diff --quiet "$BEFORE" "$GITHUB_SHA" -- worker; then
+            echo "worker/ is as it was: nothing to deploy"
+          elif [ "$HAS_TOKEN" != true ]; then
+            echo "::warning::worker/ changed, but the environment «worker» has no CLOUDFLARE_API_TOKEN: deploy it by hand (docs/deploy.md)"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.plan.outputs.go == 'true'
+        with:
+          node-version: lts/*
+      - run: npm ci --ignore-scripts
+        if: steps.plan.outputs.go == 'true'
+        working-directory: worker
+      # The wrangler of the lock file, by its path: npx could fetch another one.
+      - run: ./node_modules/.bin/wrangler deploy
+        if: steps.plan.outputs.go == 'true'
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

@@ -116,7 +116,7 @@ node scripts/shots.mjs
 ## Деплой
 
 - **Сайт:** Cloudflare Pages деплоит `main` и раздаёт `site/`.
-- **Worker:** вручную, `cd worker && npm run deploy`.
+- **Worker:** CI выкладывает его из `main` после зелёных проверок, если изменилась папка `worker/`.
 
 Секреты сервису не нужны. Настройки и как запустить свою копию: [docs/deploy.md](docs/deploy.md) (на английском).
 
