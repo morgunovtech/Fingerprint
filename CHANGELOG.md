@@ -9,9 +9,9 @@ Opening the page now contacts no host but its own: the styles and fonts, which l
 - **The design system's four stylesheets and the IBM Plex fonts are copies here** (`site/ds/v1/`, `site/fonts/`), as the scripts of the bar and the menus already were. They used to load from s.morgunov.tech, so that site's server saw the IP and the browser of everyone who opened the page, and an outage there would have left the page without its design. The look is the same: the copies are the same bytes, pinned by hash in `ds.json`, which no longer has `links`.
 - **The note about them is gone from «How the page handles data»** in the three languages, from `site/llms.txt`, `docs/privacy.md` and the table in the README, because there is no such request any more. «Third-party resources on this page» at step 6 shows 0 unless something in the browser adds one.
 - **A saved copy of the page takes its fonts from this site** (`site/src/share.js`), and `site/_headers` allows it: `Access-Control-Allow-Origin: *` on `/fonts/*`. The copy no longer carries the font preloads, whose addresses mean nothing on a disk.
-- `/ds/v1/*` and `/fonts/*` are cached for a year: the pages name the first by content hash, and a font file never changes under its name.
+- `/ds/v1/*` and `/fonts/*` are cached for a year: the pages name the first by content hash, and a font with other bytes takes a new name, which `selftest.js` holds.
 - **CI:** the weekly sync of the design system moves to `morgunovtech/ci` v0.7.0: a sync that moves only the guide for whoever writes the pages (`scripts/ds/USAGE.md`) merges by itself once the required checks pass. Any other still waits for a human.
-- `selftest.js` checks that no page loads a script, stylesheet, font, picture or frame from another host, that every font the stylesheet names is a pinned copy, the headers of the new files and the fonts' addresses in a saved page.
+- `selftest.js` checks that no page and no stylesheet loads anything from another host, that every font the stylesheet names is a pinned copy, the headers of the new files and the fonts' addresses in a saved page.
 - Version 4.8.0 in the page, `CHANGELOG.md`, the Worker, `worker/package.json` and the asset addresses (`?v=4.8.0`). In the Worker only the version changed; CI deploys it.
 
 ## 4.7.5 — 2026-12-19

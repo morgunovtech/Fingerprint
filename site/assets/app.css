@@ -1,6 +1,6 @@
 /* Fingerprint — the page's styles on the morgunov.tech design system v1. index.html loads the
    layer before this file: fonts.css, tokens.css (--v4-*), base.css and components.css from
-   https://s.morgunov.tech/ds/v1/. The chrome is the family's and is not styled here: the bar
+   /ds/v1/, copies kept by ds-sync. The chrome is the family's and is not styled here: the bar
    (.v4-bar) with the service mark and the language and theme menus, the buttons (.v4-btn), the
    footer (.v4-foot), the skip link. This file lays out the walk and its blocks. Themes switch on
    data-theme on <html> (light, dark, high-contrast; "auto" is resolved by src/theme-init.js and

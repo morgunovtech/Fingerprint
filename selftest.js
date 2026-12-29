@@ -70,24 +70,56 @@ for (const dir of ['site/src', 'site/src/i18n', 'worker/src', 'worker/src/provid
   const sheets = [...head.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)].map(m => m[1]);
   assert.deepEqual(sheets.map(href => href.replace(/\?v=[0-9a-f]{8}$/, '')), ['/ds/v1/fonts.css', '/ds/v1/tokens.css', '/ds/v1/base.css', '/ds/v1/components.css', `/assets/app.css?v=${APP_VERSION}`], sheets.join(' '));
   for (const href of sheets.slice(0, 4)) assert.ok(href.endsWith(`?v=${hashOf(href.slice(1).split('?')[0])}`), `${href} is pinned by the hash of the copy`);
-  // Nothing a page loads by itself comes from another host: no script, stylesheet, preload or icon,
-  // and no address in the stylesheets. Every font fonts.css names is a file here, pinned in ds.json.
+  // Nothing a page loads by itself comes from another host: every tag that fetches is read whole,
+  // whatever the order of its attributes, and no stylesheet, inline or a file, holds an address with
+  // a host, in url() or in @import. Every font fonts.css names is a file here, pinned in ds.json.
+  const foreignCss = css => css.replace(/\/\*[\s\S]*?\*\//g, '').match(/(?:https?:)?\/\/[^\s'")]+/i)?.[0];
+  const loadsOf = text => {
+    const markup = text.replace(/<!--[\s\S]*?-->/g, '');
+    const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))?.slice(1).find(value => value !== undefined);
+    const links = (markup.match(/<link\b[^>]*>/gi) ?? []).filter(tag => !/^(?:canonical|alternate|author|license|me)$/i.test(attribute(tag, 'rel') ?? '')).map(tag => attribute(tag, 'href'));
+    const sources = (markup.match(/<(?:script|img|iframe|source|video|audio|embed|object|input)\b[^>]*>/gi) ?? []).flatMap(tag => ['src', 'srcset', 'poster', 'data'].map(name => attribute(tag, name)));
+    return [...links, ...sources].filter(address => address !== undefined);
+  };
+  const isForeign = address => !/^(?:\/(?!\/)|data:)/.test(address);
   for (const file of ['site/index.html', 'site/en/index.html', 'site/uz/index.html', 'site/404.html']) {
-    const loads = [...read(file).matchAll(/<link rel="(?:stylesheet|preload|icon|apple-touch-icon|manifest)"[^>]*? href="([^"]+)"|<(?:script|img|iframe)\b[^>]*? src="([^"]+)"/g)].map(m => m[1] || m[2]);
+    const loads = loadsOf(read(file));
     assert.ok(loads.length >= 7, `${file}: the files it loads were found`);
-    for (const address of loads) assert.match(address, /^\/(?!\/)/, `${file} loads ${address} from its own origin`);
+    assert.deepEqual(loads.filter(isForeign), [], `${file} loads everything from its own origin`);
+    for (const [, css] of read(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) assert.equal(foreignCss(css), undefined, `${file}: an inline style names no host`);
   }
+  // The check itself sees what it is for.
+  assert.deepEqual(loadsOf('<link href="https://a.example/x.css" rel="stylesheet"><script async src=//b.example/x.js></script><link rel="canonical" href="https://c.example/">').filter(isForeign), ['https://a.example/x.css', '//b.example/x.js']);
+  assert.equal(foreignCss('/* https://a.example */ @import "https://b.example/x.css";'), 'https://b.example/x.css');
+  // site/_headers keeps a font for a year and its address has no ?v=, so new bytes need a new name:
+  // a returning visitor would keep the old file. A sync that changes a font under its name fails here.
+  const FONTS = {
+      'plex-mono-cyr-400.woff2': '9836f315',
+      'plex-mono-cyr-500.woff2': 'caa0275b',
+      'plex-mono-latin-400.woff2': 'bb87500e',
+      'plex-mono-latin-500.woff2': 'd32f0e07',
+      'plex-sans-cyr-400.woff2': 'e24ab12d',
+      'plex-sans-cyr-400-italic.woff2': '1cff7334',
+      'plex-sans-cyr-500.woff2': '36c96e59',
+      'plex-sans-cyr-600.woff2': '76fa1c68',
+      'plex-sans-cyr-600-italic.woff2': 'bd917e66',
+      'plex-sans-latin-400.woff2': '24828974',
+      'plex-sans-latin-400-italic.woff2': '7a4e432a',
+      'plex-sans-latin-500.woff2': '4d42c785',
+      'plex-sans-latin-600.woff2': '90d9c226',
+      'plex-sans-latin-600-italic.woff2': 'e24fdbeb',
+  };
   {
     const manifest = JSON.parse(read('ds.json'));
     assert.ok(!('links' in manifest), 'ds.json: no file of the layer is loaded from its origin');
-    const urls = file => [...read(file).matchAll(/url\(\s*['"]?([^'")]+)/g)].map(m => m[1]).filter(address => !address.startsWith('data:'));
-    const fonts = urls('site/ds/v1/fonts.css');
+    const fonts = [...read('site/ds/v1/fonts.css').matchAll(/url\(\s*['"]?([^'")]+)/g)].map(m => m[1]);
     assert.ok(fonts.length > 0, 'fonts.css names its fonts');
-    for (const address of fonts) assert.equal(manifest.files[address.slice(1)], hashOf(address.slice(1)), `${address} is a copy pinned in ds.json`);
-    for (const [, address] of head.matchAll(/<link rel="preload" as="font"[^>]*? href="([^"]+)"/g)) assert.ok(fonts.includes(address), `${address}: the preloaded font is one fonts.css names`);
-    for (const file of ['tokens', 'base', 'components'].map(name => `site/ds/v1/${name}.css`).concat('site/assets/app.css')) {
-      for (const address of urls(file)) assert.match(address, /^\/(?!\/)/, `${file} loads ${address} from its own origin`);
+    for (const address of fonts) {
+      assert.equal(manifest.files[address.slice(1)], hashOf(address.slice(1)), `${address} is a copy pinned in ds.json`);
+      assert.equal(FONTS[address.replace('/fonts/', '')], hashOf(address.slice(1)), `${address}: a font with other bytes takes a new name`);
     }
+    for (const [, address] of head.matchAll(/<link rel="preload" as="font"[^>]*? href="([^"]+)"/g)) assert.ok(fonts.includes(address), `${address}: the preloaded font is one fonts.css names`);
+    for (const file of ['fonts', 'tokens', 'base', 'components'].map(name => `site/ds/v1/${name}.css`).concat('site/assets/app.css')) assert.equal(foreignCss(read(file)), undefined, `${file} names no host`);
   }
   const notFound = read('site/404.html');
   assert.deepEqual([...notFound.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)].map(m => m[1]), sheets.slice(0, 4), '404.html: the same design-system files');
