@@ -117,7 +117,8 @@ jobs:
       - run: npm ci --ignore-scripts
         if: steps.plan.outputs.go == 'true'
         working-directory: worker
-      - run: npx wrangler deploy
+      # The wrangler of the lock file, by its path: npx could fetch another one.
+      - run: ./node_modules/.bin/wrangler deploy
         if: steps.plan.outputs.go == 'true'
         working-directory: worker
         env:
