@@ -2,6 +2,13 @@
 
 What changed for the people who use the page or call the Worker. The build mark in the page's footer (the version) links to this file; until 3.3.0 the page had a changelog modal of its own with the same entries in Russian, English and Uzbek. Versions up to 2.1 had two parts and are kept as they were; from 2.2.0 they follow SemVer and every release is tagged `vX.Y.Z`.
 
+## 4.8.2 — 2026-12-31
+
+Three packages of the Worker's development tools are updated; the page and the API work as before.
+
+- **`minimatch` 11.0.31, `glob` 15.0.20 and `ws` 8.23.4 in `worker/`** (`overrides` in `package.json`). They come with `c8` and `wrangler`, which run the self-test and the deploy; none of them is part of the Worker or the page. `minimatch` closes GHSA-p9q2-3w37-w9wr, `glob` GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3. `npm audit` finds nothing.
+- Version 4.8.2 in the page, the Worker and the asset addresses (`?v=4.8.2`). In the Worker only the version changed.
+
 ## 4.8.1 — 2026-12-29
 
 A page saved on a phone keeps its look when the server answers with an error.
