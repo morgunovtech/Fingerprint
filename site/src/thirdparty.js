@@ -6,7 +6,7 @@
 // reload asks again. The answers stay in memory, like everything else the page computes. Requests
 // carry no cookies and no Referer.
 
-import { fetchWithTimeout } from './network.js?v=4.8.1';
+import { fetchWithTimeout } from './network.js?v=4.8.2';
 
 export const IPLEAK = 'https://ipleak.net';
 export const IPV6_URL = 'https://api6.ipify.org?format=json';
